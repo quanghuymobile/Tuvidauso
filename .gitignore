@@ -1,0 +1,19 @@
+# Build output
+target/
+
+# Local H2 database files
+data/
+
+# Reference books / large media
+*.pdf
+*.epub
+
+# Windows batch & logs
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE files
+.idea/
+.vscode/
+*.iml
