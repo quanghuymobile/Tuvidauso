@@ -28,6 +28,11 @@ public class TuViController {
         this.authService = authService;
     }
 
+    @GetMapping("/health")
+    public ResponseEntity<Map<String, Object>> health() {
+        return ResponseEntity.ok(Map.of("status", "ok", "service", "TuViDauSo"));
+    }
+
     @PostMapping("/calculate")
     public ResponseEntity<ChartResponse> calculateChart(
             @RequestBody ChartRequest request,
