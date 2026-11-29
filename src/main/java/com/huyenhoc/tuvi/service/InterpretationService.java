@@ -541,6 +541,23 @@ public class InterpretationService {
                 || p.badStars.stream().anyMatch(s -> starName.equals(s.name));
     }
 
+    private boolean hasMajorStar(PalaceInfo p, String starName) {
+        return p.majorStars.stream().anyMatch(s -> starName.equals(s.name));
+    }
+
+    private StarInfo findMajorStar(List<PalaceInfo> palaces, String starName) {
+        for (PalaceInfo p : palaces) {
+            for (StarInfo s : p.majorStars) {
+                if (starName.equals(s.name)) return s;
+            }
+        }
+        return null;
+    }
+
+    private boolean isBright(String brightness) {
+        return "M".equals(brightness) || "V".equals(brightness) || "Đ".equals(brightness);
+    }
+
     private Set<String> collectStarNames(List<PalaceInfo> palaces) {
         Set<String> names = new LinkedHashSet<>();
         for (PalaceInfo p : palaces) {
@@ -569,6 +586,8 @@ public class InterpretationService {
         PalaceInfo tatAch = findPalaceByName(chart.palaces, "TẬT ÁCH");
         PalaceInfo di = findPalaceByName(chart.palaces, "THIÊN DI");
 
+        PalaceInfo tuTuc = findPalaceByName(chart.palaces, "TỬ TỨC");
+
         // Tập hợp Chính Tinh & Phụ Tinh trong Tam Phương Tứ Chính của Mệnh
         Set<String> tamHopMajor = new LinkedHashSet<>();
         for (PalaceInfo p : List.of(menh, tai, quan)) {
@@ -579,19 +598,37 @@ public class InterpretationService {
         }
         Set<String> menhTriadAll = collectStarNames(List.of(menh, tai, quan, di));
 
-        // Nhận diện Cách Cục lớn
-        if (tamHopMajor.contains("Tử Vi") || tamHopMajor.contains("Thiên Phủ") || (tamHopMajor.contains("Vũ Khúc") && tamHopMajor.contains("Thiên Tướng"))) {
+        // Kiểm tra bộ Nhật Nguyệt sáng (Nhật Nguyệt Tịnh Minh) và Nhật Nguyệt Sửu Mùi
+        StarInfo nhatInTriad = findMajorStar(List.of(menh, tai, quan, di), "Thái Dương");
+        StarInfo nguyetInTriad = findMajorStar(List.of(menh, tai, quan, di), "Thái Âm");
+        boolean isNhatNguyetTinhMinh = nhatInTriad != null && nguyetInTriad != null
+                && isBright(nhatInTriad.brightness) && isBright(nguyetInTriad.brightness);
+        boolean isNhatNguyetDongCungMenh = (hasMajorStar(menh, "Thái Dương") && hasMajorStar(menh, "Thái Âm"))
+                || (menh.majorStars.isEmpty() && hasMajorStar(di, "Thái Dương") && hasMajorStar(di, "Thái Âm"));
+
+        // Nhận diện Cách Cục lớn (Tam Hợp Mệnh - Tài - Quan) chuẩn kinh điển
+        if (tamHopMajor.contains("Tử Vi") || tamHopMajor.contains("Thiên Phủ")
+                || (tamHopMajor.contains("Vũ Khúc") && tamHopMajor.contains("Thiên Tướng"))) {
             ov.patternTitle = "Cách Cục: Tử Phủ Vũ Tướng Cách";
             ov.patternDescription = "Tam hợp Mệnh - Tài - Quan hội tụ bộ Đế Tinh & Tài Ấn (Tử Vi, Thiên Phủ, Vũ Khúc, Thiên Tướng). Đây là bộ sao mẫu mực của khí chất lãnh đạo, tài tổ chức, quản trị tài chính vững vàng và năng lực gánh vác đại sự.";
         } else if (tamHopMajor.contains("Thất Sát") || tamHopMajor.contains("Phá Quân") || tamHopMajor.contains("Tham Lang")) {
             ov.patternTitle = "Cách Cục: Sát Phá Tham (Trúc La Tam Hạn)";
             ov.patternDescription = "Tam hợp Mệnh - Tài - Quan thuộc bộ Sát - Phá - Tham đầy bản lĩnh tiên phong, quyết đoán và giàu khát vọng đột phá. Đương số là người dám nghĩ dám làm, lập nghiệp từ thực chiến và tỏa sáng mạnh mẽ trong thời đại đổi mới.";
+        } else if (tamHopMajor.contains("Cự Môn") && tamHopMajor.contains("Thái Dương")) {
+            ov.patternTitle = "Cách Cục: Cự Nhật Đồng Lâm / Cự Nhật Chiếu Mệnh";
+            ov.patternDescription = "Tam hợp Mệnh - Tài - Quan hội tụ Cự Môn và Thái Dương. Chủ về trí tuệ sắc sảo, tài hùng biện, tư duy phản biện chặt chẽ, ngoại giao rộng mở và dễ tạo dựng danh tiếng nhờ chuyên môn, ngôn ngữ hoặc luật pháp.";
+        } else if (isNhatNguyetDongCungMenh) {
+            ov.patternTitle = "Cách Cục: Nhật Nguyệt Đồng Lâm (Trục Sửu – Mùi)";
+            ov.patternDescription = "Cặp Thái Dương – Thái Âm đồng cung tại trục Sửu – Mùi ảnh hưởng trực tiếp tới Mệnh. Đương số dung hòa hai sắc thái lý trí quang minh và nội tâm tinh tế; tuy buổi đầu dễ biến động để tự định vị, càng về trung hậu vận càng vững vàng.";
+        } else if (isNhatNguyetTinhMinh) {
+            ov.patternTitle = "Cách Cục: Nhật Nguyệt Tịnh Minh";
+            ov.patternDescription = "Thái Dương và Thái Âm đều ở thế sáng sủa (Miếu/Vượng/Đắc) cùng hội chiếu Tam phương tứ chính Mệnh. Chủ về tư chất quang minh, danh vọng và tài sản song toàn, dễ gặp thời vận tốt và quý nhân nâng đỡ.";
         } else if (tamHopMajor.contains("Thiên Cơ") || tamHopMajor.contains("Thiên Đồng") || tamHopMajor.contains("Thiên Lương")) {
             ov.patternTitle = "Cách Cục: Cơ Nguyệt Đồng Lương";
             ov.patternDescription = "Tam hợp Mệnh - Tài - Quan hội tụ bộ sao trí tuệ, mưu lược và phúc thọ (Thiên Cơ, Thái Âm, Thiên Đồng, Thiên Lương). Chủ về tư duy sâu sắc, giỏi hoạch định, hợp làm chuyên gia, tham mưu, quản lý hoặc phát triển bền vững.";
         } else {
-            ov.patternTitle = "Cách Cục: Cự Nhật / Nhật Nguyệt Chiếu Bích";
-            ov.patternDescription = "Tam hợp Mệnh - Tài - Quan hội tụ ánh sáng của Thái Dương, Cự Môn, Thái Âm. Chủ về trí tuệ quang minh, tài hùng biện sắc sảo, ngoại giao rộng mở và danh tiếng vang xa.";
+            ov.patternTitle = "Cách Cục: Cự Cơ / Âm Dương Hội Chiếu";
+            ov.patternDescription = "Tam hợp Mệnh - Tài - Quan nổi bật bởi sự phối chiếu của nhóm sao trí tuệ và ánh sáng (Thái Dương, Thái Âm, Cự Môn, Thiên Cơ). Chủ về tư duy linh hoạt, giỏi phân tích và phát triển bền nhờ chuyên môn vững.";
         }
 
         // Các cách cục & tổ hợp đặc biệt chuẩn kinh điển
@@ -601,6 +638,22 @@ public class InterpretationService {
             ov.specialPatterns.add("Mệnh tọa " + menh.branchName + " có " + menh.majorStars.stream().map(s -> s.name + "(" + s.brightness + ")").collect(Collectors.joining(", ")));
         } else {
             ov.specialPatterns.add("Mệnh Vô Chính Diệu tại " + menh.branchName + (menh.hasTuan || menh.hasTriet ? " (đắc Tuần/Triệt án ngữ)" : " (mượn ánh sáng cung Thiên Di)"));
+        }
+
+        // Nhật Nguyệt Chiếu Bích chuẩn: Nhật Nguyệt đồng cung tại Sửu/Mùi ở cung Điền Trạch (hoặc xung chiếu Điền Trạch VCD)
+        boolean dienHasNhatNguyetSuuMui = (dien.branchIndex == 1 || dien.branchIndex == 7)
+                && hasMajorStar(dien, "Thái Dương") && hasMajorStar(dien, "Thái Âm");
+        boolean dienVcdBorrowedNhatNguyet = dien.majorStars.isEmpty()
+                && (tuTuc.branchIndex == 1 || tuTuc.branchIndex == 7)
+                && hasMajorStar(tuTuc, "Thái Dương") && hasMajorStar(tuTuc, "Thái Âm");
+        if (dienHasNhatNguyetSuuMui || dienVcdBorrowedNhatNguyet) {
+            ov.specialPatterns.add("Nhật Nguyệt Chiếu Bích (Nhật Nguyệt Sửu–Mùi chiếu cung Điền Trạch — đại phú cách về nhà đất, bất động sản)");
+        }
+        if (isNhatNguyetTinhMinh && !ov.patternTitle.contains("Nhật Nguyệt Tịnh Minh")) {
+            ov.specialPatterns.add("Nhật Nguyệt Tịnh Minh (Thái Dương & Thái Âm đều sáng hội chiếu Mệnh)");
+        }
+        if (menhTriadAll.contains("Tham Lang") && (menhTriadAll.contains("Hỏa Tinh") || menhTriadAll.contains("Linh Tinh"))) {
+            ov.specialPatterns.add("Tham Hỏa / Tham Linh Tương Phùng (dễ có bước ngoặt bứt phá tài lộc bất ngờ)");
         }
         if (menhTriadAll.contains("Hóa Lộc") && menhTriadAll.contains("Hóa Quyền") && menhTriadAll.contains("Hóa Khoa")) {
             ov.specialPatterns.add("Tam Kỳ Gia Hội (Khoa – Quyền – Lộc hội tụ Tam phương Mệnh)");
