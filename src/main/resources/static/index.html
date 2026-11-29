@@ -374,6 +374,33 @@
 
             <!-- Right 4 Cols: Quick Palace Switcher & Saved Chart History (Database + LocalStorage) -->
             <div class="lg:col-span-4 space-y-6">
+                <!-- Strengths & Focus Strategy Card -->
+                <div class="mystic-card rounded-2xl p-5 border border-gold-500/30 bg-mystic/95 shadow-xl space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-gold-300 flex items-center gap-2">
+                            <span>🎯</span> Điểm Mạnh &amp; Định Hướng Tập Trung
+                        </h3>
+                        <span id="strengthTopBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300">
+                            Đang phân tích...
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 leading-relaxed">
+                        Xếp hạng năng lực theo <strong>Hàm số 5 cung</strong> (Chính – Xung – Tam hợp – Nhị hợp). Bấm vào từng trục để xem chi tiết cung tương ứng.
+                    </p>
+                    <!-- 6 Core Capability Bars -->
+                    <div id="strengthBarsContainer" class="space-y-2.5"></div>
+                    <!-- Top 3 Focus Recommendations -->
+                    <div class="pt-3 border-t border-slate-800/80 space-y-2">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+                            <span>🏆</span> Mũi Nhọn Nên Tập Trung
+                        </div>
+                        <div id="strengthFocusList" class="space-y-2"></div>
+                    </div>
+                    <!-- Post-30 Focus (Than Cu) & Watchouts -->
+                    <div id="strengthPost30Box" class="p-3 rounded-xl bg-sky-500/10 border border-sky-400/25 text-xs text-slate-200 leading-relaxed"></div>
+                    <div id="strengthWatchoutBox" class="p-3 rounded-xl bg-amber-500/10 border border-amber-400/25 text-xs text-slate-200 leading-relaxed"></div>
+                </div>
+
                 <!-- Quick 12 Palaces Navigator -->
                 <div class="mystic-card rounded-2xl p-5 border border-gold-500/25 bg-mystic/95 shadow-xl">
                     <h3 class="text-sm font-bold uppercase tracking-wider text-gold-300 mb-3 flex items-center gap-2">

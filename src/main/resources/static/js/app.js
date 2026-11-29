@@ -161,6 +161,7 @@ async function submitChartCalculation(saveHistory = true) {
         renderTuViGrid(data);
         selectPalace(selectedBranchIndex);
         renderOverallInterpretation(data);
+        renderStrengthFocusPanel(data);
         renderQuickPalaceNavigator(data);
 
         if (saveHistory) {
@@ -623,6 +624,141 @@ function renderOverallInterpretation(data) {
     document.getElementById("ovLove").innerHTML = formatBoldMarkdown(ov.loveAnalysis);
     document.getElementById("ovHealth").innerHTML = formatBoldMarkdown(ov.healthAnalysis);
     document.getElementById("ovYear2026").innerHTML = formatBoldMarkdown(ov.year2026Analysis);
+}
+
+function renderStrengthFocusPanel(data) {
+    const barsEl = document.getElementById("strengthBarsContainer");
+    const focusEl = document.getElementById("strengthFocusList");
+    const post30El = document.getElementById("strengthPost30Box");
+    const watchoutEl = document.getElementById("strengthWatchoutBox");
+    const badgeEl = document.getElementById("strengthTopBadge");
+    if (!barsEl || !focusEl || !post30El || !watchoutEl) return;
+
+    const findPalace = (name) => data.palaces.find(p => p.palaceName === name);
+
+    const coreAxes = [
+        {
+            palaceName: "QUAN LỘC",
+            label: "Sự nghiệp & Chuyên môn",
+            icon: "💼",
+            action: "Đầu tư chiều sâu chuyên môn, xây dựng uy tín nghề nghiệp và nắm vai trò dẫn dắt/quản trị."
+        },
+        {
+            palaceName: "TÀI BẠCH",
+            label: "Tài chính & Kiếm tiền",
+            icon: "💰",
+            action: "Phát huy tư duy kinh doanh, tối ưu dòng tiền và mở rộng thêm nguồn thu chủ động."
+        },
+        {
+            palaceName: "ĐIỀN TRẠCH",
+            label: "Tích sản & Bất động sản",
+            icon: "🏠",
+            action: "Ưu tiên tích lũy tài sản cố định, bất động sản hoặc đầu tư giá trị dài hạn để giữ chặt thành quả."
+        },
+        {
+            palaceName: "THIÊN DI",
+            label: "Ngoại giao & Mở rộng",
+            icon: "🌏",
+            action: "Chủ động bước ra môi trường lớn, xây dựng mạng lưới đối tác, làm việc đa vùng hoặc hướng ngoại."
+        },
+        {
+            palaceName: "MỆNH",
+            label: "Nội lực & Thương hiệu cá nhân",
+            icon: "⭐",
+            action: "Lấy bản lĩnh tự thân, tư duy độc lập và dấu ấn cá nhân làm lợi thế cạnh tranh cốt lõi."
+        },
+        {
+            palaceName: "PHÚC ĐỨC",
+            label: "Phúc ấm & Sức bền tinh thần",
+            icon: "🪷",
+            action: "Giữ tâm thế vững vàng, tận dụng nền tảng gia đạo/quý nhân và tích lũy phúc đức thực tại."
+        }
+    ].map(axis => {
+        const p = findPalace(axis.palaceName);
+        const score = p ? p.auspiciousScore : 65;
+        const isThan = p ? p.isThan : false;
+        const majorStr = p && p.majorStars && p.majorStars.length > 0
+            ? p.majorStars.map(s => `${s.name}${s.brightness ? `(${s.brightness})` : ""}`).join(", ")
+            : "Vô Chính Diệu";
+        return { ...axis, palace: p, score, isThan, majorStr };
+    });
+
+    // Render 6 clickable horizontal score bars
+    barsEl.innerHTML = coreAxes.map(item => {
+        const barGradient = item.score >= 80
+            ? "from-emerald-400 to-teal-500"
+            : (item.score >= 68 ? "from-sky-400 to-blue-500" : "from-amber-400 to-orange-500");
+        const scoreTextColor = item.score >= 80
+            ? "text-emerald-300"
+            : (item.score >= 68 ? "text-sky-300" : "text-amber-300");
+        const branchIdx = item.palace ? item.palace.branchIndex : 0;
+
+        return `
+            <button type="button" onclick="selectPalace(${branchIdx})"
+                    class="w-full text-left group p-2 rounded-xl bg-obsidian/70 hover:bg-palaceHover border border-slate-800/80 hover:border-gold-500/40 transition">
+                <div class="flex items-center justify-between text-xs mb-1">
+                    <span class="font-semibold text-slate-200 group-hover:text-gold-300 transition flex items-center gap-1.5">
+                        <span>${item.icon}</span>
+                        <span>${item.label}</span>
+                        ${item.isThan ? `<span class="text-[9px] px-1.5 py-0.2 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40">THÂN CƯ</span>` : ""}
+                    </span>
+                    <span class="font-bold ${scoreTextColor}">${item.score}/100</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r ${barGradient}" style="width: ${Math.max(10, Math.min(100, item.score))}%"></div>
+                </div>
+            </button>
+        `;
+    }).join("");
+
+    // Top 3 strengths (slight priority boost +2 if Thân cư falls on that axis)
+    const rankedStrengths = [...coreAxes].sort((a, b) => (b.score + (b.isThan ? 2 : 0)) - (a.score + (a.isThan ? 2 : 0)));
+    const top3 = rankedStrengths.slice(0, 3);
+
+    if (badgeEl && top3.length > 0) {
+        badgeEl.textContent = `Mạnh nhất: ${top3[0].palaceName}`;
+    }
+
+    focusEl.innerHTML = top3.map((item, idx) => `
+        <div onclick="selectPalace(${item.palace ? item.palace.branchIndex : 0})"
+             class="cursor-pointer p-2.5 rounded-xl bg-obsidian/90 border border-emerald-500/25 hover:border-emerald-400/50 transition">
+            <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-xs font-bold text-emerald-300">#${idx + 1} ${item.label} (${item.palaceName})</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-200">${item.score}đ</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">${item.action}</p>
+            <p class="text-[10px] text-slate-400 mt-1">Chính tinh: <span class="text-gold-300">${escapeHtml(item.majorStr)}</span></p>
+        </div>
+    `).join("");
+
+    // Post-30 Focus based on Thân Cư
+    const thanPalace = data.palaces.find(p => p.isThan);
+    const thanAdviceMap = {
+        "MỆNH": "Tự lực cánh sinh, kiên định lập trường và tự quyết định vận mệnh bản thân.",
+        "PHÚC ĐỨC": "Đời sống tinh thần, gia tộc, uy tín đạo đức và các giá trị bền vững.",
+        "QUAN LỘC": "Sự nghiệp, danh vị, chuyên môn sâu và tầm ảnh hưởng trong công việc.",
+        "THIÊN DI": "Di chuyển, mở rộng quan hệ xã hội, phát triển ở môi trường mới hoặc phương xa.",
+        "TÀI BẠCH": "Kinh doanh, quản trị tài chính, dòng tiền và độc lập về kinh tế.",
+        "PHU THÊ": "Hôn nhân, hậu phương gia đình và sự đồng hành cùng người bạn đời."
+    };
+    const thanKey = thanPalace ? thanPalace.palaceName : "MỆNH";
+    const thanAdvice = thanAdviceMap[thanKey] || "Cân bằng sự nghiệp và phát triển bản thân bền vững.";
+    post30El.innerHTML = `
+        <div class="font-bold text-sky-300 mb-1">⏳ Trọng tâm Hậu vận (sau tuổi 30): ${escapeHtml(data.thienBan.thanCuPalace)}</div>
+        <p class="text-[11px] text-slate-300">Từ trung vận trở đi, năng lượng và thành quả thực tế của bạn đổ mạnh nhất vào: <strong>${thanAdvice}</strong></p>
+    `;
+
+    // Watchout: 2 lowest-scoring palaces across all 12 palaces
+    const weakest = [...data.palaces]
+        .sort((a, b) => a.auspiciousScore - b.auspiciousScore)
+        .slice(0, 2);
+    const watchoutHtml = weakest.map(p =>
+        `<span onclick="selectPalace(${p.branchIndex})" class="cursor-pointer underline decoration-amber-400/60 hover:text-amber-200 font-semibold">${p.palaceName} (${p.auspiciousScore}/100)</span>`
+    ).join(" và ");
+    watchoutEl.innerHTML = `
+        <div class="font-bold text-amber-300 mb-1">⚠️ Điểm cần quản trị rủi ro</div>
+        <p class="text-[11px] text-slate-300">Hai cung có biên độ áp lực cao hơn mặt bằng chung là ${watchoutHtml}. Nên chủ động phòng ngừa, đi chắc từng bước và không quyết định cảm tính ở các mảng này.</p>
+    `;
 }
 
 function renderQuickPalaceNavigator(data) {
