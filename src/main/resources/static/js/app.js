@@ -229,11 +229,9 @@ function abbreviateStem(stem) {
 }
 
 function buildPalaceCellHtml(p) {
-    // Header: Can.Chi (hành) | TÊN CUNG + [THÂN] | Đại vận
+    // Header: Can.Chi | TÊN CUNG + [THÂN] | Đại vận
+    // Không thêm badge MỆNH thứ hai vì tên cung đã hiển thị nổi bật "MỆNH"
     const menhThanBadge = [];
-    if (p.isMenh) {
-        menhThanBadge.push(`<span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded bg-gold-500 text-obsidian">MỆNH</span>`);
-    }
     if (p.isThan) {
         menhThanBadge.push(`<span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded bg-rose-500/90 text-white">THÂN</span>`);
     }
@@ -556,33 +554,34 @@ function getBoundaryMidpoint(b1, b2, grid) {
     const p1 = BRANCH_GRID_POSITIONS[b1];
     const p2 = BRANCH_GRID_POSITIONS[b2];
 
-    // Cặp nằm cùng hàng (Tý-Sửu ở hàng 4, Ngọ-Mùi ở hàng 1)
+    // Cặp nằm cùng hàng (Tý-Sửu ở hàng 4, Ngọ-Mùi ở hàng 1): đặt ngay đường viền tiếp giáp Thiên Bàn
     if (p1.row === p2.row) {
         const leftCell = p1.col < p2.col ? c1 : c2;
         const rightCell = p1.col < p2.col ? c2 : c1;
         const mx = (leftCell.offsetLeft + leftCell.offsetWidth + rightCell.offsetLeft) / 2;
-        const my = (p1.row === 1) ? (c1.offsetTop + c1.offsetHeight) : c1.offsetTop;
+        const my = (p1.row === 1) ? (c1.offsetTop + c1.offsetHeight) : (c1.offsetTop - 2);
         return { x: mx, y: my };
     }
 
-    // Cặp nằm cùng cột (Dần-Mão, Thìn-Tỵ ở cột 1; Thân-Dậu, Tuất-Hợi ở cột 4)
+    // Cặp nằm cùng cột (Dần-Mão, Thìn-Tỵ ở cột 1; Thân-Dậu, Tuất-Hợi ở cột 4):
+    // đặt chính giữa đường ranh giới ngang của 2 cung để không tràn sang góc Thiên Bàn hay đè chữ cung kế bên
     const topCell = p1.row < p2.row ? c1 : c2;
     const bottomCell = p1.row < p2.row ? c2 : c1;
     const my = (topCell.offsetTop + topCell.offsetHeight + bottomCell.offsetTop) / 2;
-    const mx = (p1.col === 1) ? (c1.offsetLeft + c1.offsetWidth) : c1.offsetLeft;
+    const mx = c1.offsetLeft + c1.offsetWidth / 2;
     return { x: mx, y: my };
 }
 
 function renderSvgPill(cx, cy, label, textColor, bgColor, width) {
-    const height = 20;
-    const rx = 10;
+    const height = 18;
+    const rx = 9;
     return `
         <g class="svg-pill" transform="translate(${cx - width / 2}, ${cy - height / 2})">
             <rect width="${width}" height="${height}" rx="${rx}"
-                  fill="${bgColor}" stroke="${textColor}" stroke-width="1.5" />
-            <text x="${width / 2}" y="${height / 2 + 3.5}"
+                  fill="${bgColor}" stroke="${textColor}" stroke-width="1.4" />
+            <text x="${width / 2}" y="${height / 2 + 3.2}"
                   text-anchor="middle" fill="${textColor}"
-                  font-size="10" font-weight="800" font-family="Be Vietnam Pro, sans-serif">
+                  font-size="9.5" font-weight="800" font-family="Be Vietnam Pro, sans-serif">
                 ${label}
             </text>
         </g>
