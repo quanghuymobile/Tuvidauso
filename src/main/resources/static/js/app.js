@@ -116,6 +116,16 @@ function initEventListeners() {
             requestAnimationFrame(() => drawSvgLinesAndBadges(selectedBranchIndex));
         }
     });
+
+    const tuviGridEl = document.getElementById("tuviGrid");
+    if (tuviGridEl && typeof ResizeObserver !== "undefined") {
+        const gridObserver = new ResizeObserver(() => {
+            if (currentChartData) {
+                requestAnimationFrame(() => drawSvgLinesAndBadges(selectedBranchIndex));
+            }
+        });
+        gridObserver.observe(tuviGridEl);
+    }
 }
 
 function applySampleProfile(p) {
@@ -439,9 +449,8 @@ function drawSvgLinesAndBadges(branchIndex) {
     const svg = document.getElementById("chartSvgOverlay");
     if (!grid || !svg || !currentChartData) return;
 
-    const gridRect = grid.getBoundingClientRect();
-    const width = grid.scrollWidth || gridRect.width;
-    const height = grid.scrollHeight || gridRect.height;
+    const width = grid.clientWidth || grid.scrollWidth;
+    const height = grid.clientHeight || grid.scrollHeight;
 
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     svg.setAttribute("width", width);
@@ -503,7 +512,7 @@ function drawSvgLinesAndBadges(branchIndex) {
 }
 
 /**
- * Lấy tọa độ điểm neo trên mép cung tiếp giáp với Thiên Bàn (hoặc tâm cung) để đường Tam Hợp / Xung Chiếu đẹp chuẩn truyền thống
+ * Lấy tọa độ điểm neo chính xác trên mép tiếp giáp với Thiên Bàn trung tâm (không lấn vào tiêu đề cung)
  */
 function getPalaceAnchorPoint(branchIndex, grid) {
     const cell = document.getElementById(`palace-cell-${branchIndex}`);
@@ -515,47 +524,44 @@ function getPalaceAnchorPoint(branchIndex, grid) {
     const h = cell.offsetHeight;
     const pos = BRANCH_GRID_POSITIONS[branchIndex];
 
-    // Neo về phía cạnh tiếp giáp với Thiên Bàn trung tâm để các đường chiếu hội tụ thanh thoát
+    // Neo chính xác tại mép trong tiếp giáp Thiên Bàn (0px inset) để không đè lên tên cung
     let ax = x + w / 2;
     let ay = y + h / 2;
 
-    if (pos.row === 1) ay = y + h - 8;
-    else if (pos.row === 4) ay = y + 8;
+    if (pos.row === 1) ay = y + h;
+    else if (pos.row === 4) ay = y;
 
-    if (pos.col === 1) ax = x + w - 8;
-    else if (pos.col === 4) ax = x + 8;
+    if (pos.col === 1) ax = x + w;
+    else if (pos.col === 4) ax = x;
 
     return { x: ax, y: ay };
 }
 
 /**
- * Tính tọa độ điểm giữa ranh giới 2 cung liên tiếp để đặt nhãn TUẦN / TRIỆT
+ * Tính tọa độ chính xác trên ranh giới 2 cung liên tiếp (mép tiếp giáp Thiên Bàn) để đặt nhãn TUẦN / TRIỆT
  */
 function getBoundaryMidpoint(b1, b2, grid) {
     const c1 = document.getElementById(`palace-cell-${b1}`);
     const c2 = document.getElementById(`palace-cell-${b2}`);
     if (!c1 || !c2) return { x: 0, y: 0 };
 
-    const cx1 = c1.offsetLeft + c1.offsetWidth / 2;
-    const cy1 = c1.offsetTop + c1.offsetHeight / 2;
-    const cx2 = c2.offsetLeft + c2.offsetWidth / 2;
-    const cy2 = c2.offsetTop + c2.offsetHeight / 2;
-
-    // Dịch nhẹ về phía mép trong để không đè lên tên cung
-    let mx = (cx1 + cx2) / 2;
-    let my = (cy1 + cy2) / 2;
-
     const p1 = BRANCH_GRID_POSITIONS[b1];
-    if (p1.row === 1) {
-        my = c1.offsetTop + c1.offsetHeight - 14;
-    } else if (p1.row === 4) {
-        my = c1.offsetTop + 14;
-    } else if (p1.col === 1) {
-        mx = c1.offsetLeft + c1.offsetWidth - 32;
-    } else if (p1.col === 4) {
-        mx = c1.offsetLeft + 32;
+    const p2 = BRANCH_GRID_POSITIONS[b2];
+
+    // Cặp nằm cùng hàng (Tý-Sửu ở hàng 4, Ngọ-Mùi ở hàng 1)
+    if (p1.row === p2.row) {
+        const leftCell = p1.col < p2.col ? c1 : c2;
+        const rightCell = p1.col < p2.col ? c2 : c1;
+        const mx = (leftCell.offsetLeft + leftCell.offsetWidth + rightCell.offsetLeft) / 2;
+        const my = (p1.row === 1) ? (c1.offsetTop + c1.offsetHeight) : c1.offsetTop;
+        return { x: mx, y: my };
     }
 
+    // Cặp nằm cùng cột (Dần-Mão, Thìn-Tỵ ở cột 1; Thân-Dậu, Tuất-Hợi ở cột 4)
+    const topCell = p1.row < p2.row ? c1 : c2;
+    const bottomCell = p1.row < p2.row ? c2 : c1;
+    const my = (topCell.offsetTop + topCell.offsetHeight + bottomCell.offsetTop) / 2;
+    const mx = (p1.col === 1) ? (c1.offsetLeft + c1.offsetWidth) : c1.offsetLeft;
     return { x: mx, y: my };
 }
 
