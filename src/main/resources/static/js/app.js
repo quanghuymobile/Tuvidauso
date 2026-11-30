@@ -641,6 +641,7 @@ function renderOverallInterpretation(data) {
 }
 
 function renderStrengthFocusPanel(data) {
+    const scoreBoxEl = document.getElementById("chartOverallScoreBox");
     const barsEl = document.getElementById("strengthBarsContainer");
     const focusEl = document.getElementById("strengthFocusList");
     const post30El = document.getElementById("strengthPost30Box");
@@ -649,6 +650,72 @@ function renderStrengthFocusPanel(data) {
     if (!barsEl || !focusEl || !post30El || !watchoutEl) return;
 
     const findPalace = (name) => data.palaces.find(p => p.palaceName === name);
+
+    // Tính điểm trung bình 12 cung và điểm tổng quát có trọng số (theo Hàm số Tử Vi: Mệnh-Phúc-Quan-Tài trọng số cao hơn)
+    const palaceWeights = {
+        "MỆNH": 0.18, "PHÚC ĐỨC": 0.15, "QUAN LỘC": 0.14, "TÀI BẠCH": 0.14,
+        "THIÊN DI": 0.09, "ĐIỀN TRẠCH": 0.09, "PHU THÊ": 0.07, "TẬT ÁCH": 0.05,
+        "PHỤ MẪU": 0.0225, "NÔ BỘC": 0.0225, "TỬ TỨC": 0.0225, "HUYNH ĐỆ": 0.0225
+    };
+    const total12 = data.palaces.reduce((sum, p) => sum + (p.auspiciousScore || 65), 0);
+    const avg12 = Math.round((total12 / Math.max(1, data.palaces.length)) * 10) / 10;
+    const weightedRaw = data.palaces.reduce((sum, p) => sum + (p.auspiciousScore || 65) * (palaceWeights[p.palaceName] || 0.02), 0);
+    const overallScore = Math.round(weightedRaw);
+
+    let rankLabel, rankColor, rankDesc;
+    if (overallScore >= 85) {
+        rankLabel = "Thượng Cách • Rất Cát Lợi";
+        rankColor = "text-emerald-300 bg-emerald-500/15 border-emerald-400/40";
+        rankDesc = "Nền tảng Mệnh – Phúc – Tài – Quan đồng bộ vững mạnh, nhiều cát tinh trợ lực và dư địa bứt phá rất lớn trong sự nghiệp lẫn tích sản.";
+    } else if (overallScore >= 76) {
+        rankLabel = "Khá Vượng • Cát Lợi Ổn Định";
+        rankColor = "text-sky-300 bg-sky-500/15 border-sky-400/40";
+        rankDesc = "Đa số các trục cốt lõi đều sáng sủa, có thế mạnh nổi bật rõ ràng; biết tập trung đúng mũi nhọn sẽ tạo dựng thành tựu vững bền.";
+    } else if (overallScore >= 67) {
+        rankLabel = "Trung Bình Khá • Cân Bằng";
+        rankColor = "text-amber-300 bg-amber-500/15 border-amber-400/40";
+        rankDesc = "Cơ hội và thử thách đan xen hài hòa; lá số phát huy tốt nhất khi đi theo chiến lược chuyên sâu, kỷ luật và tận dụng đúng đại vận thuận.";
+    } else if (overallScore >= 58) {
+        rankLabel = "Biến Động • Rèn Luyện Thành Tài";
+        rankColor = "text-orange-300 bg-orange-500/15 border-orange-400/40";
+        rankDesc = "Biên độ thăng trầm cao tạo nhiều bước ngoặt rèn bản lĩnh; chủ động quản trị rủi ro và chọn đúng môi trường sẽ chuyển áp lực thành sức bật.";
+    } else {
+        rankLabel = "Thử Thách Cao • Cần Thủ Thế";
+        rankColor = "text-rose-300 bg-rose-500/15 border-rose-400/40";
+        rankDesc = "Giai đoạn đầu có nhiều lực cản đòi hỏi sự bền bỉ; nên ưu tiên an toàn tài chính, giữ sức khỏe và bồi đắp 'Phúc đức thực tại' từng bước chắc chắn.";
+    }
+
+    const sortedAll12 = [...data.palaces].sort((a, b) => b.auspiciousScore - a.auspiciousScore);
+    const bestPalace = sortedAll12[0];
+    const worstPalace = sortedAll12[sortedAll12.length - 1];
+    const scoreColorClass = overallScore >= 80 ? "text-emerald-300" : (overallScore >= 68 ? "text-sky-300" : "text-amber-300");
+
+    if (scoreBoxEl) {
+        const patternShort = (data.overallInterpretation && data.overallInterpretation.patternTitle)
+            ? data.overallInterpretation.patternTitle.replace("Cách Cục: ", "")
+            : "Tử Vi Đẩu Số";
+        scoreBoxEl.innerHTML = `
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <div class="text-[10.5px] uppercase tracking-wider text-slate-400 font-semibold">Điểm Tổng Quát Lá Số</div>
+                    <div class="flex items-baseline gap-2 mt-0.5">
+                        <span class="text-2xl font-extrabold ${scoreColorClass}">${overallScore}<span class="text-xs font-semibold text-slate-400">/100</span></span>
+                        <span class="text-[11px] text-slate-400">(TB 12 cung: <strong class="text-slate-200">${avg12.toFixed(1)}</strong>)</span>
+                    </div>
+                </div>
+                <span class="text-[10.5px] font-bold px-2.5 py-1 rounded-full border ${rankColor} text-right leading-tight">
+                    ${rankLabel}
+                </span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800/90 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-300" style="width: ${Math.max(10, Math.min(100, overallScore))}%"></div>
+            </div>
+            <p class="text-[11.5px] text-slate-200 leading-relaxed">
+                <strong>Đánh giá tổng quát:</strong> Thuộc cách <strong>${escapeHtml(patternShort)}</strong> (${escapeHtml(data.thienBan.menhCucRelation)}). ${rankDesc}
+                Điểm sáng lớn nhất nằm ở cung <strong>${bestPalace.palaceName} (${bestPalace.auspiciousScore}đ)</strong>, cần lưu tâm nhiều hơn ở cung <strong>${worstPalace.palaceName} (${worstPalace.auspiciousScore}đ)</strong>.
+            </p>
+        `;
+    }
 
     const coreAxes = [
         {
