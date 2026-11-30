@@ -220,6 +220,14 @@ function renderTuViGrid(data) {
     grid.appendChild(svgOverlay);
 }
 
+function abbreviateStem(stem) {
+    const map = {
+        "Giáp": "G", "Ất": "Ấ", "Bính": "B", "Đinh": "Đ", "Mậu": "M",
+        "Kỷ": "K", "Canh": "C", "Tân": "T", "Nhâm": "N", "Quý": "Q"
+    };
+    return map[stem] || (stem ? stem.charAt(0) : "");
+}
+
 function buildPalaceCellHtml(p) {
     // Header: Can.Chi (hành) | TÊN CUNG + [THÂN] | Đại vận
     const menhThanBadge = [];
@@ -275,18 +283,18 @@ function buildPalaceCellHtml(p) {
 
     return `
         <div>
-            <!-- Top Row of Palace -->
-            <div class="flex items-center justify-between gap-1 pb-1.5 border-b border-slate-800/90">
-                <span class="text-[11px] font-semibold text-slate-400" title="Can Chi & Ngũ hành cung">
-                    ${p.palaceStem}.${p.branchName} <span class="text-[10px] opacity-75">(${p.branchElement})</span>
+            <!-- Top Row of Palace: 3-column grid so palace name is always dead-center -->
+            <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1 pb-1.5 border-b border-slate-800/90">
+                <span class="justify-self-start text-[11px] font-semibold text-slate-400 whitespace-nowrap" title="${p.palaceStem} ${p.branchName} (Hành ${p.branchElement})">
+                    ${abbreviateStem(p.palaceStem)}.${p.branchName}
                 </span>
-                <div class="flex items-center gap-1 flex-wrap justify-center">
-                    <span class="text-xs sm:text-[13px] font-extrabold tracking-wider ${p.isMenh ? 'text-gold-300' : 'text-slate-100'}">
+                <div class="justify-self-center flex items-center gap-1 flex-wrap justify-center text-center">
+                    <span class="text-xs sm:text-[13px] font-extrabold tracking-wider whitespace-nowrap ${p.isMenh ? 'text-gold-300' : 'text-slate-100'}">
                         ${p.palaceName}
                     </span>
                     ${menhThanBadge.join("")}
                 </div>
-                <span class="${majorPeriodClass}" title="Đại vận 10 năm (${p.majorPeriodStart} - ${p.majorPeriodEnd} tuổi)">
+                <span class="justify-self-end ${majorPeriodClass} whitespace-nowrap" title="Đại vận 10 năm (${p.majorPeriodStart} - ${p.majorPeriodEnd} tuổi)">
                     ${p.majorPeriodStart}
                 </span>
             </div>
