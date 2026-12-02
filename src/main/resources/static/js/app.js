@@ -480,24 +480,24 @@ function drawSvgLinesAndBadges(branchIndex) {
             </filter>
         </defs>
 
-        <!-- Đường Tam Hợp (Tam giác nối 3 cung Tam Hợp - Sapphire Nightfall #A8C4EC) -->
+        <!-- Đường Tam Hợp (Màu vàng amber #fbbf24 khớp chú thích) -->
         <polygon class="svg-tamhop" points="${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y}"
-                 fill="rgba(56, 189, 248, 0.04)"
-                 stroke="#38bdf8"
-                 stroke-width="1.8"
+                 fill="rgba(251, 191, 36, 0.05)"
+                 stroke="#fbbf24"
+                 stroke-width="1.9"
                  stroke-dasharray="6,4" />
 
-        <!-- Đường Xung Chiếu -->
+        <!-- Đường Xung Chiếu (Màu xanh cyan #22d3ee khớp chú thích) -->
         <line class="svg-xung" x1="${p0.x}" y1="${p0.y}" x2="${px.x}" y2="${px.y}"
-              stroke="#e2e8f0"
-              stroke-width="1.8"
+              stroke="#22d3ee"
+              stroke-width="1.9"
               stroke-dasharray="4,4" />
 
         <!-- Điểm nút tại các cung -->
-        <circle class="svg-node" cx="${p0.x}" cy="${p0.y}" r="5" fill="#38bdf8" stroke="#000" stroke-width="1.5" />
-        <circle class="svg-node" cx="${p1.x}" cy="${p1.y}" r="4" fill="#38bdf8" stroke="#000" stroke-width="1.5" />
-        <circle class="svg-node" cx="${p2.x}" cy="${p2.y}" r="4" fill="#38bdf8" stroke="#000" stroke-width="1.5" />
-        <circle class="svg-node" cx="${px.x}" cy="${px.y}" r="4" fill="#e2e8f0" stroke="#000" stroke-width="1.5" />
+        <circle class="svg-node" cx="${p0.x}" cy="${p0.y}" r="5" fill="#fbbf24" stroke="#000" stroke-width="1.5" />
+        <circle class="svg-node" cx="${p1.x}" cy="${p1.y}" r="4" fill="#fbbf24" stroke="#000" stroke-width="1.5" />
+        <circle class="svg-node" cx="${p2.x}" cy="${p2.y}" r="4" fill="#fbbf24" stroke="#000" stroke-width="1.5" />
+        <circle class="svg-node" cx="${px.x}" cy="${px.y}" r="4" fill="#22d3ee" stroke="#000" stroke-width="1.5" />
     `;
 
     // Vẽ nhãn TUẦN và TRIỆT đúng trên ranh giới 2 cung theo bảng màu Sapphire Nightfall Whisper
