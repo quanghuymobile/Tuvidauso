@@ -4,7 +4,7 @@ services:
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /api/tuvi/ai/status
+    healthCheckPath: /api/tuvi/health
     envVars:
       - key: PORT
         value: "8088"
