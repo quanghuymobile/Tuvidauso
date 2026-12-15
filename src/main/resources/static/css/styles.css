@@ -352,13 +352,10 @@ body.theme-paper .text-gold-300,
 body.theme-paper .text-gold-400,
 body.theme-paper .text-amber-200,
 body.theme-paper .text-amber-300 { color: #92400e !important; }
-body.theme-paper .bg-obsidian,
-body.theme-paper .bg-obsidian\/60,
-body.theme-paper .bg-obsidian\/70,
-body.theme-paper .bg-obsidian\/80,
-body.theme-paper .bg-obsidian\/85,
-body.theme-paper .bg-obsidian\/90,
-body.theme-paper .bg-obsidian\/95 {
+/* Phủ toàn bộ biến thể độ mờ (opacity) của nền tối khi sang Giấy Dó — không bao giờ sót */
+body.theme-paper [class*="bg-obsidian"],
+body.theme-paper [class*="bg-violet-950"],
+body.theme-paper [class*="bg-amber-950"] {
     background-color: #f3ead6 !important;
     border-color: rgba(146, 64, 14, 0.25) !important;
 }
@@ -369,15 +366,9 @@ body.theme-paper .from-amber-950\/30 {
     border-color: rgba(180, 83, 9, 0.35) !important;
     color: #1c1917 !important;
 }
-body.theme-paper .bg-slate-800,
-body.theme-paper .bg-slate-800\/90,
-body.theme-paper .bg-slate-900,
-body.theme-paper .bg-slate-900\/60,
-body.theme-paper .bg-slate-900\/90,
-body.theme-paper .bg-slate-900\/95,
-body.theme-paper .bg-slate-950,
-body.theme-paper .bg-slate-950\/80,
-body.theme-paper .bg-slate-950\/90 {
+body.theme-paper [class*="bg-slate-800"],
+body.theme-paper [class*="bg-slate-900"],
+body.theme-paper [class*="bg-slate-950"] {
     background-color: #efe4cc !important;
     border-color: rgba(146, 64, 14, 0.28) !important;
     color: #292524 !important;
@@ -402,9 +393,11 @@ body.theme-paper .border-slate-800\/80,
 body.theme-paper .border-slate-700 {
     border-color: rgba(161, 98, 7, 0.25) !important;
 }
-body.theme-paper .bg-slate-800:hover {
+body.theme-paper [class*="bg-slate-800"]:hover {
     background-color: #e6d5b2 !important;
 }
+.bp-svg-pill-bg { fill: #05050a; }
+body.theme-paper .bp-svg-pill-bg { fill: #fffdf7 !important; }
 body.theme-paper .text-sky-200,
 body.theme-paper .text-sky-300 { color: #0369a1 !important; }
 body.theme-paper .text-indigo-300 { color: #4338ca !important; }

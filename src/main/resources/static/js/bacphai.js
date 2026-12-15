@@ -769,7 +769,7 @@
                       stroke-dasharray="7 4" stroke-opacity="0.9"
                       marker-end="url(#bp-arrow-${f.code})" class="bp-arrow-path" />
                 <g transform="translate(${lx.toFixed(1)}, ${ly.toFixed(1)})">
-                    <rect x="${-pillW / 2}" y="-8.5" width="${pillW}" height="17" rx="8.5" fill="#05050a" stroke="${f.color}" stroke-width="1.3" />
+                    <rect x="${-pillW / 2}" y="-8.5" width="${pillW}" height="17" rx="8.5" class="bp-svg-pill-bg" stroke="${f.color}" stroke-width="1.3" />
                     <text y="3" text-anchor="middle" fill="${f.color}" font-size="8.5" font-weight="800">${f.prefixShort}</text>
                 </g>
             `;
@@ -1142,7 +1142,7 @@
                       stroke-dasharray="${ev.type === "LY_TAM" ? "6 4" : "none"}" stroke-opacity="0.88"
                       marker-end="url(#kt-arrow-${meta.code})" class="bp-arrow-path" />
                 <g transform="translate(${lx.toFixed(1)}, ${ly.toFixed(1)})">
-                    <circle r="9" fill="#05050a" stroke="${meta.color}" stroke-width="1.4" />
+                    <circle r="9" class="bp-svg-pill-bg" stroke="${meta.color}" stroke-width="1.4" />
                     <text y="3.5" text-anchor="middle" fill="${meta.color}" font-size="9" font-weight="800">${ev.type === "LY_TAM" ? "↓" : "→"}${ev.code}</text>
                 </g>
             `;
