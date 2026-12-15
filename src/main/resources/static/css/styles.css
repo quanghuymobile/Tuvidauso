@@ -353,24 +353,37 @@ body.theme-paper .text-gold-400,
 body.theme-paper .text-amber-200,
 body.theme-paper .text-amber-300 { color: #92400e !important; }
 body.theme-paper .bg-obsidian,
+body.theme-paper .bg-obsidian\/60,
 body.theme-paper .bg-obsidian\/70,
 body.theme-paper .bg-obsidian\/80,
 body.theme-paper .bg-obsidian\/85,
-body.theme-paper .bg-obsidian\/90 {
+body.theme-paper .bg-obsidian\/90,
+body.theme-paper .bg-obsidian\/95 {
     background-color: #f3ead6 !important;
     border-color: rgba(146, 64, 14, 0.25) !important;
+}
+body.theme-paper #chartOverallScoreBox,
+body.theme-paper .from-obsidian,
+body.theme-paper .from-amber-950\/30 {
+    background: linear-gradient(135deg, #fffaf0 0%, #f5e9cf 100%) !important;
+    border-color: rgba(180, 83, 9, 0.35) !important;
+    color: #1c1917 !important;
 }
 body.theme-paper .bg-slate-800,
 body.theme-paper .bg-slate-800\/90,
 body.theme-paper .bg-slate-900,
 body.theme-paper .bg-slate-900\/60,
 body.theme-paper .bg-slate-900\/90,
+body.theme-paper .bg-slate-900\/95,
 body.theme-paper .bg-slate-950,
+body.theme-paper .bg-slate-950\/80,
 body.theme-paper .bg-slate-950\/90 {
     background-color: #efe4cc !important;
     border-color: rgba(146, 64, 14, 0.28) !important;
     color: #292524 !important;
 }
+body.theme-paper .text-amber-100\/90,
+body.theme-paper .text-amber-100\/95 { color: #451a03 !important; }
 body.theme-paper .bg-slate-800:hover {
     background-color: #e6d5b2 !important;
 }
