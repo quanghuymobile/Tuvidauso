@@ -384,6 +384,24 @@ body.theme-paper .bg-slate-950\/90 {
 }
 body.theme-paper .text-amber-100\/90,
 body.theme-paper .text-amber-100\/95 { color: #451a03 !important; }
+body.theme-paper .bg-\[\#060a10\],
+body.theme-paper .bg-\[\#05080f\] {
+    background-color: #fbf6ea !important;
+    border-color: rgba(161, 98, 7, 0.35) !important;
+    color: #1c1917 !important;
+}
+body.theme-paper .bg-black\/70,
+body.theme-paper .bg-black\/95,
+body.theme-paper textarea.bg-black\/95 {
+    background-color: #f3ead6 !important;
+    border-color: rgba(146, 64, 14, 0.28) !important;
+    color: #1c1917 !important;
+}
+body.theme-paper .border-slate-800,
+body.theme-paper .border-slate-800\/80,
+body.theme-paper .border-slate-700 {
+    border-color: rgba(161, 98, 7, 0.25) !important;
+}
 body.theme-paper .bg-slate-800:hover {
     background-color: #e6d5b2 !important;
 }
