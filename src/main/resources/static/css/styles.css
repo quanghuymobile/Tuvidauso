@@ -398,6 +398,22 @@ body.theme-paper [class*="bg-slate-800"]:hover {
 }
 .bp-svg-pill-bg { fill: #05050a; }
 body.theme-paper .bp-svg-pill-bg { fill: #fffdf7 !important; }
+/* Sửa tương phản khung Chat AI ở chế độ Giấy Dó */
+body.theme-paper .text-sky-100 { color: #0c4a6e !important; }
+body.theme-paper [class*="bg-rose-950"] {
+    background-color: #ffe4e6 !important;
+    border-color: #fb7185 !important;
+    color: #9f1239 !important;
+}
+body.theme-paper .ai-markdown h1,
+body.theme-paper .ai-markdown h2 { color: #0369a1 !important; }
+body.theme-paper .ai-markdown h3,
+body.theme-paper .ai-markdown h4 { color: #92400e !important; }
+body.theme-paper .ai-markdown strong { color: #1c1917 !important; }
+body.theme-paper .ai-markdown code {
+    background: rgba(180, 83, 9, 0.12) !important;
+    color: #78350f !important;
+}
 body.theme-paper .text-sky-200,
 body.theme-paper .text-sky-300 { color: #0369a1 !important; }
 body.theme-paper .text-indigo-300 { color: #4338ca !important; }
