@@ -50,6 +50,13 @@ const SAMPLE_PROFILES = [
         day: 9, month: 3, year: 1990,
         isLunar: false, isLeapMonth: false,
         hourBranch: 2, viewYear: 2026
+    },
+    {
+        fullName: "Đương Số Đinh Sửu",
+        gender: "NAM",
+        day: 14, month: 10, year: 1997,
+        isLunar: false, isLeapMonth: false,
+        hourBranch: 0, viewYear: 2026
     }
 ];
 
@@ -59,10 +66,36 @@ let sampleCursor = 0;
 
 document.addEventListener("DOMContentLoaded", () => {
     initEventListeners();
-    // Tự động lập lá số mẫu đầu tiên khi mở trang
+    applyUrlParamsIfPresent();
+    // Tự động lập lá số (từ link chia sẻ hoặc mẫu đầu tiên) khi mở trang
     submitChartCalculation(false);
     loadSavedHistory();
 });
+
+function applyUrlParamsIfPresent() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has("day") || !params.has("month") || !params.has("year")) return;
+    if (params.get("name")) document.getElementById("fullName").value = params.get("name");
+    if (params.get("gender")) document.getElementById("gender").value = params.get("gender");
+    document.getElementById("birthDay").value = params.get("day");
+    document.getElementById("birthMonth").value = params.get("month");
+    document.getElementById("birthYear").value = params.get("year");
+    if (params.has("hour")) document.getElementById("hourBranch").value = params.get("hour");
+    if (params.get("lunar") === "1" || params.get("lunar") === "true") {
+        document.getElementById("calendarType").value = "LUNAR";
+        const wrap = document.getElementById("leapMonthWrap");
+        wrap?.classList.remove("hidden");
+        wrap?.classList.add("inline-flex");
+    }
+    if (params.get("leap") === "1" || params.get("leap") === "true") {
+        document.getElementById("isLeapMonth").checked = true;
+    }
+    if (params.get("viewYear")) document.getElementById("viewYear").value = params.get("viewYear");
+    if (params.get("school")) {
+        const s = document.getElementById("schoolSelect");
+        if (s) s.value = params.get("school");
+    }
+}
 
 function initEventListeners() {
     const calendarType = document.getElementById("calendarType");
@@ -110,6 +143,25 @@ function initEventListeners() {
 
     document.getElementById("btnExportPng").addEventListener("click", exportChartAsPng);
     document.getElementById("btnExportPdf").addEventListener("click", exportChartAsPdf);
+
+    const btnToggleCoreStars = document.getElementById("btnToggleCoreStars");
+    if (btnToggleCoreStars) {
+        btnToggleCoreStars.addEventListener("click", () => {
+            const grid = document.getElementById("tuviGrid");
+            const lbl = document.getElementById("lblToggleCoreStars");
+            if (!grid) return;
+            const active = grid.classList.toggle("core-stars-only");
+            if (lbl) lbl.textContent = active ? "Chế độ Gọn: Đang bật" : "Chế độ Gọn: Tắt";
+            btnToggleCoreStars.classList.toggle("bg-amber-500/20", active);
+            btnToggleCoreStars.classList.toggle("text-amber-300", active);
+            btnToggleCoreStars.classList.toggle("border-amber-400/50", active);
+            btnToggleCoreStars.classList.toggle("bg-slate-800", !active);
+            btnToggleCoreStars.classList.toggle("text-slate-200", !active);
+            if (currentChartData) {
+                requestAnimationFrame(() => drawSvgLinesAndBadges(selectedBranchIndex));
+            }
+        });
+    }
 
     window.addEventListener("resize", () => {
         if (currentChartData) {
@@ -173,6 +225,7 @@ async function submitChartCalculation(saveHistory = true) {
         renderOverallInterpretation(data);
         renderStrengthFocusPanel(data);
         renderQuickPalaceNavigator(data);
+        window.dispatchEvent(new CustomEvent("tuviChartRendered", { detail: data }));
 
         if (saveHistory) {
             saveToLocalStorageHistory(payload, data.thienBan);
@@ -244,7 +297,8 @@ function buildPalaceCellHtml(p) {
         majorHtml = p.majorStars.map(s => {
             const brightTag = s.brightness ? `<span class="text-[11px] font-bold opacity-90 ml-0.5">(${s.brightness})</span>` : "";
             const hoaTag = s.hoaType ? `<span class="ml-1 px-1 py-0.2 text-[9px] rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 font-bold">Hóa ${s.hoaType}</span>` : "";
-            return `<div class="text-[15px] font-extrabold tracking-wide leading-tight star-${s.element} flex items-center justify-center">
+            return `<div class="star-clickable text-[15px] font-extrabold tracking-wide leading-tight star-${s.element} flex items-center justify-center hover:underline"
+                         data-star-name="${escapeHtml(s.name)}" data-star-element="${escapeHtml(s.elementVi)}" data-star-brightness="${escapeHtml(s.brightnessFull || s.brightness || '')}" data-star-auspicious="true" data-star-major="true" data-palace-name="${escapeHtml(p.palaceName)}">
                         <span>${s.name}</span>${brightTag}${hoaTag}
                     </div>`;
         }).join("");
@@ -253,8 +307,13 @@ function buildPalaceCellHtml(p) {
     // Left column: Good stars (Cát tinh)
     const goodStarsHtml = p.goodStars.map(s => {
         const b = s.brightness ? ` (${s.brightness})` : "";
+        const isLuu = s.category === "LUU_NIEN";
+        const isDvHoa = s.name.startsWith("ĐV.");
         const isHighlight = s.category === "TU_HOA" || s.category === "LUC_CAT" || s.name === "Lộc Tồn" || s.name === "Thiên Mã";
-        return `<div class="text-[11.5px] leading-[1.35] star-${s.element} ${isHighlight ? 'font-bold' : 'font-normal'} truncate" title="${s.name} - Hành ${s.elementVi}">
+        const minorClass = (!isHighlight && !isLuu) ? "star-minor-extra" : "";
+        return `<div class="star-clickable ${isLuu ? 'star-luu-nien italic' : ''} ${isDvHoa ? 'star-dv-hoa' : ''} ${minorClass} text-[11.5px] leading-[1.35] star-${s.element} ${isHighlight || isDvHoa ? 'font-bold' : 'font-normal'} truncate hover:underline"
+                     data-star-name="${escapeHtml(s.name)}" data-star-element="${escapeHtml(s.elementVi)}" data-star-brightness="${escapeHtml(s.brightnessFull || s.brightness || '')}" data-star-auspicious="true" data-star-major="false" data-palace-name="${escapeHtml(p.palaceName)}"
+                     title="${s.name} - Hành ${s.elementVi} (Click để tra cứu)">
                     ${isHighlight ? '✦ ' : ''}${s.name}${b}
                 </div>`;
     }).join("");
@@ -262,8 +321,13 @@ function buildPalaceCellHtml(p) {
     // Right column: Bad/Hung stars (Hung sát tinh)
     const badStarsHtml = p.badStars.map(s => {
         const b = s.brightness ? ` (${s.brightness})` : "";
+        const isLuu = s.category === "LUU_NIEN";
+        const isDvHoa = s.name.startsWith("ĐV.");
         const isHighlight = s.category === "LUC_SAT" || s.category === "TU_HOA";
-        return `<div class="text-[11.5px] leading-[1.35] star-${s.element} ${isHighlight ? 'font-bold' : 'font-normal opacity-90'} truncate" title="${s.name} - Hành ${s.elementVi}">
+        const minorClass = (!isHighlight && !isLuu) ? "star-minor-extra" : "";
+        return `<div class="star-clickable ${isLuu ? 'star-luu-nien italic' : ''} ${isDvHoa ? 'star-dv-hoa' : ''} ${minorClass} text-[11.5px] leading-[1.35] star-${s.element} ${isHighlight || isDvHoa ? 'font-bold' : 'font-normal opacity-90'} truncate hover:underline"
+                     data-star-name="${escapeHtml(s.name)}" data-star-element="${escapeHtml(s.elementVi)}" data-star-brightness="${escapeHtml(s.brightnessFull || s.brightness || '')}" data-star-auspicious="false" data-star-major="false" data-palace-name="${escapeHtml(p.palaceName)}"
+                     title="${s.name} - Hành ${s.elementVi} (Click để tra cứu)">
                     ${isHighlight ? '▴ ' : ''}${s.name}${b}
                 </div>`;
     }).join("");
@@ -471,33 +535,71 @@ function drawSvgLinesAndBadges(branchIndex) {
     const p2 = getPalaceAnchorPoint(tamHop2, grid);
     const px = getPalaceAnchorPoint(xungChieu, grid);
 
-    // Build SVG elements for Tam Hợp Triangle & Xung Chiếu Axis + Tuần/Triệt boundary badges
+    // Build SVG elements for Tam Hợp Triangle & Xung Chiếu Axis + Arrowheads + Animated Energy Orbs + Tuần/Triệt badges
+    const pathTamHop1 = `M ${p0.x} ${p0.y} L ${p1.x} ${p1.y}`;
+    const pathTamHop2 = `M ${p0.x} ${p0.y} L ${p2.x} ${p2.y}`;
+    const pathTamHopBase = `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`;
+    const pathXung = `M ${p0.x} ${p0.y} L ${px.x} ${px.y}`;
+
     let svgContent = `
         <defs>
-            <filter id="glowGold" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="2.5" result="blur" />
+            <filter id="glowGold" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.8" result="blur" />
                 <feComposite in="SourceGraphic" in2="blur" operator="over" />
             </filter>
+            <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+            <marker id="arrowGold" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 L 3 5 Z" fill="#fbbf24" class="svg-arrow-head" />
+            </marker>
+            <marker id="arrowCyan" viewBox="0 0 10 10" refX="8.5" refY="5"
+                    markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
+                <path d="M 1 1.5 L 9 5 L 1 8.5 L 3 5 Z" fill="#22d3ee" class="svg-arrow-head" />
+            </marker>
         </defs>
 
-        <!-- Đường Tam Hợp (Màu vàng amber #fbbf24 khớp chú thích) -->
-        <polygon class="svg-tamhop" points="${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y}"
-                 fill="rgba(251, 191, 36, 0.05)"
-                 stroke="#fbbf24"
-                 stroke-width="1.9"
-                 stroke-dasharray="6,4" />
+        <!-- Vùng sáng nền Tam Hợp -->
+        <polygon class="svg-tamhop-fill" points="${p0.x},${p0.y} ${p1.x},${p1.y} ${p2.x},${p2.y}"
+                 fill="rgba(251, 191, 36, 0.055)" stroke="none" />
 
-        <!-- Đường Xung Chiếu (Màu xanh cyan #22d3ee khớp chú thích) -->
-        <line class="svg-xung" x1="${p0.x}" y1="${p0.y}" x2="${px.x}" y2="${px.y}"
-              stroke="#22d3ee"
-              stroke-width="1.9"
-              stroke-dasharray="4,4" />
+        <!-- Đường Tam Hợp có mũi tên hướng từ bản cung tới 2 cung tam hợp -->
+        <path class="svg-tamhop" d="${pathTamHop1}"
+              fill="none" stroke="#fbbf24" stroke-width="1.9" stroke-dasharray="7,5"
+              marker-end="url(#arrowGold)" filter="url(#glowGold)" />
+        <path class="svg-tamhop" d="${pathTamHop2}"
+              fill="none" stroke="#fbbf24" stroke-width="1.9" stroke-dasharray="7,5"
+              marker-end="url(#arrowGold)" filter="url(#glowGold)" />
+        <path class="svg-tamhop svg-tamhop-base" d="${pathTamHopBase}"
+              fill="none" stroke="rgba(251, 191, 36, 0.72)" stroke-width="1.5" stroke-dasharray="5,5" />
+
+        <!-- Đường Xung Chiếu có mũi tên cyan phát sáng -->
+        <path class="svg-xung" d="${pathXung}"
+              fill="none" stroke="#22d3ee" stroke-width="2.1" stroke-dasharray="6,4"
+              marker-end="url(#arrowCyan)" filter="url(#glowCyan)" />
+
+        <!-- Hạt sáng (energy orb) chạy dọc theo đường mũi tên Tam Hợp & Xung Chiếu -->
+        <circle class="svg-orb" r="3.2" fill="#fef08a" filter="url(#glowGold)">
+            <animateMotion dur="2.1s" repeatCount="indefinite" path="${pathTamHop1}" />
+        </circle>
+        <circle class="svg-orb" r="3.2" fill="#fef08a" filter="url(#glowGold)">
+            <animateMotion dur="2.1s" begin="0.35s" repeatCount="indefinite" path="${pathTamHop2}" />
+        </circle>
+        <circle class="svg-orb" r="3.6" fill="#a5f3fc" filter="url(#glowCyan)">
+            <animateMotion dur="1.75s" repeatCount="indefinite" path="${pathXung}" />
+        </circle>
+
+        <!-- Vòng sóng tỏa ra từ bản cung đang chọn -->
+        <circle class="svg-ripple" cx="${p0.x}" cy="${p0.y}" r="5" fill="none" stroke="#fbbf24" stroke-width="1.6" />
+        <circle class="svg-ripple svg-ripple-cyan" cx="${px.x}" cy="${px.y}" r="4.5" fill="none" stroke="#22d3ee" stroke-width="1.4" />
 
         <!-- Điểm nút tại các cung -->
-        <circle class="svg-node" cx="${p0.x}" cy="${p0.y}" r="5" fill="#fbbf24" stroke="#000" stroke-width="1.5" />
+        <circle class="svg-node svg-node-main" cx="${p0.x}" cy="${p0.y}" r="5.2" fill="#fbbf24" stroke="#000" stroke-width="1.5" />
         <circle class="svg-node" cx="${p1.x}" cy="${p1.y}" r="4" fill="#fbbf24" stroke="#000" stroke-width="1.5" />
         <circle class="svg-node" cx="${p2.x}" cy="${p2.y}" r="4" fill="#fbbf24" stroke="#000" stroke-width="1.5" />
-        <circle class="svg-node" cx="${px.x}" cy="${px.y}" r="4" fill="#22d3ee" stroke="#000" stroke-width="1.5" />
+        <circle class="svg-node" cx="${px.x}" cy="${px.y}" r="4.2" fill="#22d3ee" stroke="#000" stroke-width="1.5" />
     `;
 
     // Vẽ nhãn TUẦN và TRIỆT đúng trên ranh giới 2 cung theo bảng màu Sapphire Nightfall Whisper
@@ -1364,4 +1466,421 @@ async function copyStringToClipboard(text) {
             badge.textContent = "✓ Đã chọn & copy toàn bộ văn bản lá số!";
         }
     }
+}
+
+
+/* ================= TRỢ LÝ AI TỬ VI (GOOGLE GEMINI) ================= */
+
+let aiChatHistory = [];
+let aiLastChartSignature = "";
+let aiIsLoading = false;
+
+document.addEventListener("DOMContentLoaded", () => {
+    const drawer = document.getElementById("aiChatDrawer");
+    const btnFloat = document.getElementById("btnFloatingAiChat");
+    const btnHeaderDeep = document.getElementById("btnOpenAiDeep");
+    const btnClose = document.getElementById("btnCloseAiDrawer");
+    const btnClear = document.getElementById("btnClearAiChat");
+    const btnRunDeep = document.getElementById("btnRunDeepAnalysis");
+    const btnAskSelected = document.getElementById("btnAskSelectedPalace");
+    const form = document.getElementById("aiChatForm");
+    const input = document.getElementById("aiQuestionInput");
+
+    const openDrawer = () => {
+        syncAiChartContext();
+        drawer.classList.remove("hidden");
+        drawer.classList.add("flex");
+        input?.focus();
+    };
+
+    const closeDrawer = () => {
+        drawer.classList.add("hidden");
+        drawer.classList.remove("flex");
+    };
+
+    btnFloat?.addEventListener("click", openDrawer);
+    btnClose?.addEventListener("click", closeDrawer);
+    drawer?.addEventListener("click", (e) => {
+        if (e.target === drawer) closeDrawer();
+    });
+
+    btnHeaderDeep?.addEventListener("click", () => {
+        openDrawer();
+        requestAiResponse({ mode: "deep", displayLabel: "📜 Yêu cầu AI Luận Giải Chuyên Sâu 6 Trụ Cột cho toàn lá số" });
+    });
+
+    btnRunDeep?.addEventListener("click", () => {
+        requestAiResponse({ mode: "deep", displayLabel: "📜 Yêu cầu AI Luận Giải Chuyên Sâu 6 Trụ Cột cho toàn lá số" });
+    });
+
+    btnClear?.addEventListener("click", () => {
+        aiChatHistory = [];
+        resetAiMessagesBox();
+    });
+
+    document.querySelectorAll(".ai-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+            const prompt = chip.getAttribute("data-prompt");
+            if (prompt) {
+                requestAiResponse({ mode: "chat", question: prompt });
+            }
+        });
+    });
+
+    btnAskSelected?.addEventListener("click", () => {
+        if (!currentChartData || !currentChartData.palaces) return;
+        const p = currentChartData.palaces[selectedBranchIndex];
+        if (!p) return;
+        const q = `Hãy phân tích thật chi tiết cung ${p.palaceName} (tại ${p.palaceStem} ${p.branchName}) trên lá số này, bao gồm chính tinh, phụ tinh, ảnh hưởng của Tam Hợp / Xung Chiếu và lời khuyên thực tế.`;
+        requestAiResponse({ mode: "chat", question: q });
+    });
+
+    input?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            form?.requestSubmit();
+        }
+    });
+
+    form?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = (input?.value || "").trim();
+        if (!q || aiIsLoading) return;
+        input.value = "";
+        requestAiResponse({ mode: "chat", question: q });
+    });
+});
+
+function getCurrentChartSignature() {
+    if (!currentChartData?.thienBan) return "";
+    const tb = currentChartData.thienBan;
+    const school = document.getElementById("schoolSelect")?.value || "VIETNAM_TAN_BIEN";
+    return `${tb.fullName}|${tb.solarDateStr}|${tb.hourCanChi}|${tb.viewYearCanChi}|${school}`;
+}
+
+function syncAiChartContext() {
+    const label = document.getElementById("aiChartContextLabel");
+    if (!currentChartData?.thienBan) {
+        if (label) label.textContent = "Chưa có lá số nào được lập.";
+        return;
+    }
+    const tb = currentChartData.thienBan;
+    if (label) {
+        label.textContent = `${tb.fullName} • ${tb.banMenhName} • Năm ${tb.viewYearCanChi}`;
+    }
+    const sig = getCurrentChartSignature();
+    if (aiLastChartSignature && aiLastChartSignature !== sig) {
+        aiChatHistory = [];
+        resetAiMessagesBox();
+    }
+    aiLastChartSignature = sig;
+}
+
+function resetAiMessagesBox() {
+    const box = document.getElementById("aiChatMessages");
+    if (!box) return;
+    const tb = currentChartData?.thienBan;
+    const nameStr = tb ? `của <strong>${escapeHtmlSafe(tb.fullName)}</strong>` : "đang hiển thị";
+    box.innerHTML = `
+        <div class="p-3.5 rounded-xl bg-slate-900/90 border border-sky-500/25 text-xs text-slate-200 leading-relaxed">
+            <div class="font-bold text-sky-300 mb-1">✦ Trợ Lý AI Tử Vi (Gemini) đã sẵn sàng</div>
+            Tôi đang đọc trực tiếp toàn bộ 12 cung, chính tinh, phụ tinh, Tứ Hóa và Đại Tiểu Vận ${nameStr}.<br/>
+            Bạn có thể bấm <strong>Luận Chuyên Sâu</strong> hoặc đặt câu hỏi cụ thể bên dưới!
+        </div>
+    `;
+}
+
+async function requestAiResponse({ mode, question, displayLabel }) {
+    if (aiIsLoading) return;
+    if (!currentChartData) {
+        appendAiBubble("error", "Vui lòng lập một lá số trước khi hỏi AI.");
+        return;
+    }
+
+    syncAiChartContext();
+    aiIsLoading = true;
+    const sendBtn = document.getElementById("btnSendAiQuestion");
+    if (sendBtn) {
+        sendBtn.disabled = true;
+        sendBtn.textContent = "...";
+    }
+
+    const userVisibleText = displayLabel || question;
+    appendAiBubble("user", userVisibleText);
+    const loadingEl = appendAiLoadingBubble();
+
+    const model = document.getElementById("aiModelSelect")?.value || "gemini-3.5-flash-lite";
+
+    try {
+        const res = await fetch("/api/tuvi/ai/ask-stream", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+            body: JSON.stringify({
+                chartRequest: getFormPayload(),
+                mode: mode || "chat",
+                question: question || "",
+                model,
+                selectedPalaceBranch: selectedBranchIndex,
+                history: aiChatHistory.slice(-8)
+            })
+        });
+
+        if (!res.ok || !res.body) {
+            let errText = "Không thể kết nối Gemini AI. Vui lòng thử lại.";
+            try {
+                const errJson = await res.json();
+                if (errJson?.error) errText = errJson.error;
+            } catch (_) {}
+            loadingEl.remove();
+            appendAiBubble("error", errText);
+            return;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder("utf-8");
+        let buffer = "";
+        let fullText = "";
+        let modelUsed = model;
+        let notice = "";
+        let streamBubble = null;
+        let streamError = "";
+
+        const ensureStreamBubble = () => {
+            if (!streamBubble) {
+                loadingEl.remove();
+                streamBubble = createStreamingAiBubble(modelUsed, notice);
+            }
+            return streamBubble;
+        };
+
+        const processEventBlock = (block) => {
+            let eventName = "message";
+            const dataLines = [];
+            for (const rawLine of block.split(/\r?\n/)) {
+                if (rawLine.startsWith("event:")) eventName = rawLine.slice(6).trim();
+                else if (rawLine.startsWith("data:")) dataLines.push(rawLine.slice(5).trim());
+            }
+            if (!dataLines.length) return;
+            const payloadStr = dataLines.join("\n");
+            let payload;
+            try { payload = JSON.parse(payloadStr); } catch (_) { return; }
+
+            if (eventName === "meta") {
+                if (payload.modelUsed) modelUsed = payload.modelUsed;
+                if (payload.notice) notice = payload.notice;
+                if (streamBubble) updateStreamingAiBubbleMeta(streamBubble, modelUsed, notice);
+            } else if (eventName === "chunk" && payload.text) {
+                fullText += payload.text;
+                const b = ensureStreamBubble();
+                b.markdownEl.innerHTML = renderSimpleMarkdown(fullText);
+                const box = document.getElementById("aiChatMessages");
+                if (box) box.scrollTop = box.scrollHeight;
+            } else if (eventName === "error") {
+                streamError = payload.error || "Gemini AI gặp lỗi khi phản hồi.";
+            }
+        };
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const blocks = buffer.split(/\r?\n\r?\n/);
+            buffer = blocks.pop() || "";
+            for (const block of blocks) {
+                if (block.trim()) processEventBlock(block);
+            }
+        }
+        if (buffer.trim()) processEventBlock(buffer);
+
+        if (streamError) {
+            if (!streamBubble) loadingEl.remove();
+            appendAiBubble("error", streamError);
+            return;
+        }
+
+        if (!fullText) {
+            if (!streamBubble) loadingEl.remove();
+            appendAiBubble("error", "Nội dung phản hồi từ Gemini AI bị trống.");
+            return;
+        }
+
+        if (streamBubble) {
+            streamBubble.finalize(fullText);
+        }
+
+        if (mode === "chat" && question) {
+            aiChatHistory.push({ role: "user", text: question });
+            aiChatHistory.push({ role: "model", text: fullText });
+        } else if (mode === "deep") {
+            aiChatHistory.push({ role: "user", text: "Luận giải chuyên sâu toàn lá số 6 trụ cột." });
+            aiChatHistory.push({ role: "model", text: fullText });
+        }
+    } catch (err) {
+        loadingEl.remove();
+        appendAiBubble("error", "Lỗi kết nối máy chủ AI: " + err.message);
+    } finally {
+        aiIsLoading = false;
+        if (sendBtn) {
+            sendBtn.disabled = false;
+            sendBtn.textContent = "Gửi";
+        }
+    }
+}
+
+function createStreamingAiBubble(modelUsed, notice) {
+    const box = document.getElementById("aiChatMessages");
+    const wrap = document.createElement("div");
+    wrap.className = "p-3.5 rounded-2xl rounded-bl-sm bg-slate-900/95 border border-slate-700/80 text-xs sm:text-[13px] text-slate-200 leading-relaxed space-y-2";
+    wrap.innerHTML = `
+        <div class="flex items-center justify-between gap-2 pb-1.5 mb-1 border-b border-slate-800 text-[10px] text-slate-400">
+            <span class="ai-model-badge text-sky-300 font-semibold">✨ ${escapeHtmlSafe(modelUsed || "")} • Đang trả lời...</span>
+            <button type="button" class="btn-copy-ai-msg hidden text-slate-400 hover:text-sky-300 transition">📋 Copy</button>
+        </div>
+        <div class="ai-notice-slot ${notice ? "" : "hidden"} p-2 rounded-lg bg-amber-500/10 border border-amber-400/30 text-[11px] text-amber-200">${escapeHtmlSafe(notice || "")}</div>
+        <div class="ai-markdown"></div>
+    `;
+    box.appendChild(wrap);
+    box.scrollTop = box.scrollHeight;
+    const markdownEl = wrap.querySelector(".ai-markdown");
+    const badgeEl = wrap.querySelector(".ai-model-badge");
+    const noticeEl = wrap.querySelector(".ai-notice-slot");
+    const copyBtn = wrap.querySelector(".btn-copy-ai-msg");
+    return {
+        wrap,
+        markdownEl,
+        badgeEl,
+        noticeEl,
+        finalize(finalText) {
+            if (badgeEl) badgeEl.textContent = `✨ ${modelUsed || "Gemini AI"}`;
+            if (copyBtn) {
+                copyBtn.classList.remove("hidden");
+                copyBtn.addEventListener("click", () => {
+                    navigator.clipboard?.writeText(finalText);
+                    copyBtn.textContent = "✓ Đã copy";
+                    setTimeout(() => { copyBtn.textContent = "📋 Copy"; }, 1800);
+                });
+            }
+        }
+    };
+}
+
+function updateStreamingAiBubbleMeta(bubble, modelUsed, notice) {
+    if (bubble.badgeEl && modelUsed) {
+        bubble.badgeEl.textContent = `✨ ${modelUsed} • Đang trả lời...`;
+    }
+    if (bubble.noticeEl && notice) {
+        bubble.noticeEl.textContent = notice;
+        bubble.noticeEl.classList.remove("hidden");
+    }
+}
+
+function appendAiLoadingBubble() {
+    const box = document.getElementById("aiChatMessages");
+    const div = document.createElement("div");
+    div.className = "p-3.5 rounded-xl bg-slate-900/90 border border-sky-500/25 text-xs text-sky-300 flex items-center gap-2";
+    div.innerHTML = `
+        <span>Đang phân tích tinh bàn bằng Gemini AI</span>
+        <span class="inline-flex gap-1 items-center"><span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span></span>
+    `;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    return div;
+}
+
+function appendAiBubble(type, content, modelUsed, notice) {
+    const box = document.getElementById("aiChatMessages");
+    const wrap = document.createElement("div");
+
+    if (type === "user") {
+        wrap.className = "flex justify-end";
+        wrap.innerHTML = `
+            <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-br-sm bg-sky-500/20 border border-sky-400/40 text-xs sm:text-sm text-sky-100 leading-relaxed">
+                ${escapeHtmlSafe(content).replace(/\n/g, "<br/>")}
+            </div>
+        `;
+    } else if (type === "error") {
+        wrap.className = "p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200 leading-relaxed";
+        wrap.textContent = "⚠️ " + content;
+    } else {
+        wrap.className = "p-3.5 rounded-2xl rounded-bl-sm bg-slate-900/95 border border-slate-700/80 text-xs sm:text-[13px] text-slate-200 leading-relaxed space-y-2";
+        const badgeHtml = modelUsed
+            ? `<div class="flex items-center justify-between gap-2 pb-1.5 mb-1 border-b border-slate-800 text-[10px] text-slate-400">
+                   <span class="text-sky-300 font-semibold">✨ ${escapeHtmlSafe(modelUsed)}</span>
+                   <button type="button" class="btn-copy-ai-msg text-slate-400 hover:text-sky-300 transition">📋 Copy</button>
+               </div>`
+            : "";
+        const noticeHtml = notice
+            ? `<div class="p-2 rounded-lg bg-amber-500/10 border border-amber-400/30 text-[11px] text-amber-200">${escapeHtmlSafe(notice)}</div>`
+            : "";
+        wrap.innerHTML = `${badgeHtml}${noticeHtml}<div class="ai-markdown">${renderSimpleMarkdown(content)}</div>`;
+
+        const copyBtn = wrap.querySelector(".btn-copy-ai-msg");
+        copyBtn?.addEventListener("click", () => {
+            navigator.clipboard?.writeText(content);
+            copyBtn.textContent = "✓ Đã copy";
+            setTimeout(() => { copyBtn.textContent = "📋 Copy"; }, 1800);
+        });
+    }
+
+    box.appendChild(wrap);
+    box.scrollTop = box.scrollHeight;
+}
+
+function escapeHtmlSafe(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function renderSimpleMarkdown(md) {
+    const escaped = escapeHtmlSafe(md);
+    const lines = escaped.split(/\r?\n/);
+    let html = "";
+    let inUl = false;
+    let inOl = false;
+
+    const closeLists = () => {
+        if (inUl) { html += "</ul>"; inUl = false; }
+        if (inOl) { html += "</ol>"; inOl = false; }
+    };
+
+    const formatInline = (text) => text
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+
+    for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) {
+            closeLists();
+            continue;
+        }
+        const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+        if (hMatch) {
+            closeLists();
+            const level = hMatch[1].length;
+            html += `<h${level}>${formatInline(hMatch[2])}</h${level}>`;
+            continue;
+        }
+        const ulMatch = line.match(/^[-*•]\s+(.+)$/);
+        if (ulMatch) {
+            if (inOl) { html += "</ol>"; inOl = false; }
+            if (!inUl) { html += "<ul>"; inUl = true; }
+            html += `<li>${formatInline(ulMatch[1])}</li>`;
+            continue;
+        }
+        const olMatch = line.match(/^\d+\.\s+(.+)$/);
+        if (olMatch) {
+            if (inUl) { html += "</ul>"; inUl = false; }
+            if (!inOl) { html += "<ol>"; inOl = true; }
+            html += `<li>${formatInline(olMatch[1])}</li>`;
+            continue;
+        }
+        closeLists();
+        html += `<p>${formatInline(line)}</p>`;
+    }
+    closeLists();
+    return html;
 }

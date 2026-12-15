@@ -14,13 +14,17 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "*")
 public class AuthController {
 
     private final AuthService authService;
 
     public AuthController(AuthService authService) {
         this.authService = authService;
+    }
+
+    @GetMapping("/config")
+    public ResponseEntity<Map<String, Object>> authConfig() {
+        return ResponseEntity.ok(Map.of("demoUsersEnabled", authService.isDemoUsersEnabled()));
     }
 
     @PostMapping("/register")

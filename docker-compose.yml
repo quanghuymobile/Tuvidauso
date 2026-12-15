@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tuvi_db
+      POSTGRES_USER: tuvi_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tuvi_secret_change_me}
+    volumes:
+      - tuvi_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tuvi_user -d tuvi_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-8088}:8088"
+    environment:
+      PORT: "8088"
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-*}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/tuvi_db
+      SPRING_DATASOURCE_DRIVER: org.postgresql.Driver
+      SPRING_DATASOURCE_USERNAME: tuvi_user
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-tuvi_secret_change_me}
+
+volumes:
+  tuvi_pgdata:

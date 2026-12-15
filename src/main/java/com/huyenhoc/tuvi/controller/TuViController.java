@@ -2,6 +2,8 @@ package com.huyenhoc.tuvi.controller;
 
 import com.huyenhoc.tuvi.algorithm.LunisolarConverter;
 import com.huyenhoc.tuvi.model.TuViModels.*;
+import com.huyenhoc.tuvi.service.AdvancedTuViService;
+import com.huyenhoc.tuvi.service.AdvancedTuViService.CompareRequest;
 import com.huyenhoc.tuvi.service.AuthService;
 import com.huyenhoc.tuvi.service.AuthService.UserDto;
 import com.huyenhoc.tuvi.service.InterpretationService;
@@ -17,15 +19,17 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/tuvi")
-@CrossOrigin(origins = "*")
 public class TuViController {
 
     private final InterpretationService interpretationService;
     private final AuthService authService;
+    private final AdvancedTuViService advancedTuViService;
 
-    public TuViController(InterpretationService interpretationService, AuthService authService) {
+    public TuViController(InterpretationService interpretationService, AuthService authService,
+                          AdvancedTuViService advancedTuViService) {
         this.interpretationService = interpretationService;
         this.authService = authService;
+        this.advancedTuViService = advancedTuViService;
     }
 
     @GetMapping("/health")
@@ -99,6 +103,16 @@ public class TuViController {
             ));
         }
         return ResponseEntity.ok(Map.of("deleted", true, "id", id));
+    }
+
+    @PostMapping("/compare")
+    public ResponseEntity<Map<String, Object>> compareCharts(@RequestBody CompareRequest request) {
+        return ResponseEntity.ok(advancedTuViService.compareCharts(request));
+    }
+
+    @PostMapping("/hour-candidates")
+    public ResponseEntity<List<Map<String, Object>>> findHourCandidates(@RequestBody ChartRequest request) {
+        return ResponseEntity.ok(advancedTuViService.findHourCandidates(request));
     }
 
     @GetMapping("/samples")

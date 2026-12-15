@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: tuvi-dau-so
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/tuvi/ai/status
+    envVars:
+      - key: PORT
+        value: "8088"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: CORS_ALLOWED_ORIGINS
+        value: "*"
+      - key: SPRING_DATASOURCE_DRIVER
+        value: org.postgresql.Driver
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: tuvi-postgres
+          property: connectionString
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: tuvi-postgres
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: tuvi-postgres
+          property: password
+
+databases:
+  - name: tuvi-postgres
+    plan: free
+    databaseName: tuvi_db
+    user: tuvi_user

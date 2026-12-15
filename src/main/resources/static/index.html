@@ -80,6 +80,10 @@
                         class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-600/20 hover:bg-amber-600/30 text-amber-300 border border-amber-500/40 transition flex items-center gap-1.5">
                     <span>📜</span> Luận Giải Tổng Quan
                 </button>
+                <button id="btnOpenAiDeep" type="button"
+                        class="px-3.5 py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-violet-500/30 via-sky-500/30 to-cyan-500/30 hover:brightness-125 text-sky-200 border border-sky-400/60 transition flex items-center gap-1.5 shadow-sm shadow-sky-500/20">
+                    <span>✨</span> Luận AI Chuyên Sâu
+                </button>
                 <button id="btnCopyTextChart" type="button"
                         class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition flex items-center gap-1.5">
                     <span>📋</span> Copy Lá Số Chữ
@@ -144,6 +148,7 @@
                         <option value="1">Mẫu 2: Nguyễn Minh Quân (Nam - 15/08/1996 DL - Giờ Thìn)</option>
                         <option value="2">Mẫu 3: Trần Ngọc Bảo Trâm (Nữ - 22/11/1998 DL - Giờ Ngọ)</option>
                         <option value="3">Mẫu 4: Lê Hoàng Bách (Nam - 09/03/1990 DL - Giờ Dần)</option>
+                        <option value="4">Mẫu 5: Đương Số Đinh Sửu (Nam - 14/10/1997 DL - Giờ Tý)</option>
                     </select>
                 </div>
             </div>
@@ -200,10 +205,10 @@
                     </div>
                 </div>
 
-                <!-- Giờ sinh (12 Địa Chi) -->
-                <div class="lg:col-span-2">
+                <!-- Giờ sinh (12 Địa Chi — Custom Picker đẹp cho cả Tối & Giấy Dó) -->
+                <div class="lg:col-span-2 relative" id="hourPickerWrap">
                     <label class="block text-xs font-medium text-slate-300 mb-1.5">Giờ sinh (Địa Chi / Giờ)</label>
-                    <select id="hourBranch" class="w-full bg-obsidian border border-slate-700 focus:border-gold-400 rounded-lg px-2.5 py-2 text-sm text-white outline-none transition">
+                    <select id="hourBranch" class="hidden" aria-hidden="true">
                         <option value="0">Giờ Tý (23:00 - 00:59)</option>
                         <option value="1">Giờ Sửu (01:00 - 02:59)</option>
                         <option value="2">Giờ Dần (03:00 - 04:59)</option>
@@ -217,6 +222,24 @@
                         <option value="10" selected>Giờ Tuất (19:00 - 20:59)</option>
                         <option value="11">Giờ Hợi (21:00 - 22:59)</option>
                     </select>
+                    <button type="button" id="hourPickerBtn"
+                            class="hour-picker-btn w-full flex items-center justify-between gap-2 bg-obsidian border border-slate-700 hover:border-gold-400 focus:border-gold-400 rounded-lg px-3 py-2 text-sm text-white outline-none transition">
+                        <span class="flex items-center gap-2 truncate">
+                            <span id="hourPickerIcon" class="text-xs opacity-90">🌙</span>
+                            <span id="hourPickerLabel" class="font-medium truncate">Giờ Tuất (19:00 - 20:59)</span>
+                        </span>
+                        <svg id="hourPickerChevron" class="w-4 h-4 shrink-0 opacity-70 transition-transform duration-200" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <div id="hourPickerMenu"
+                         class="hour-picker-menu hidden absolute left-0 right-0 sm:right-auto sm:w-[360px] mt-1.5 z-50 rounded-2xl p-2.5 shadow-2xl border">
+                        <div class="flex items-center justify-between px-2 pb-2 mb-2 border-b border-slate-800/80 hour-picker-header">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-gold-300">🕒 Chọn Giờ Sinh (12 Địa Chi)</span>
+                            <span class="text-[10px] text-slate-400">GMT+7</span>
+                        </div>
+                        <div id="hourPickerGrid" class="grid grid-cols-2 gap-1.5"></div>
+                    </div>
                 </div>
 
                 <!-- Năm xem hạn -->
@@ -253,8 +276,76 @@
             </div>
         </section>
 
-        <!-- 4x4 Traditional Tử Vi Chart Container -->
-        <section class="space-y-2">
+        <!-- ==================== THANH CHỌN PHÁI Ở ĐẦU TRANG (3 CHẾ ĐỘ ĐỘC LẬP) ==================== -->
+        <section id="mainSchoolTabs" class="mystic-card rounded-2xl p-2 border border-gold-500/30 bg-mystic/95 shadow-xl">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                <button id="topTabNamPhai" type="button"
+                        class="bp-tab-btn nam-tab-active py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition">
+                    <span>☯</span>
+                    <span>Nam Phái (Tam Hợp Phái)</span>
+                    <span class="text-[10px] font-normal opacity-80 hidden xl:inline">• 100+ Sao &amp; Luận Giải</span>
+                </button>
+                <button id="topTabPhiTinh" type="button"
+                        class="bp-tab-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition">
+                    <span>🎯</span>
+                    <span>Bắc Phái — Phi Tinh Tứ Hóa</span>
+                    <span class="text-[10px] font-normal opacity-80 hidden xl:inline">• 18 Sao • 3 Tầng • Kỵ Xung</span>
+                </button>
+                <button id="topTabKhamThien" type="button"
+                        class="bp-tab-btn py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition">
+                    <span>✦</span>
+                    <span>Khâm Thiên Môn (Tứ Hóa)</span>
+                    <span class="text-[10px] font-normal opacity-80 hidden xl:inline">• Lai Nhân • Pháp Tượng • 1–6</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 4x4 Traditional Tử Vi Chart Container (Nam Phái) -->
+        <section id="namPhaiChartSection" class="space-y-3">
+            <!-- Pro Utility Toolbar: Sao Lưu, Chuyển năm nhanh, Giấy Dó, Mobile View, Share Link, So Sánh, Định Giờ -->
+            <div class="mystic-card rounded-xl px-4 py-2.5 border border-gold-500/25 bg-mystic/90 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnToggleLuuNien" type="button"
+                            class="px-2.5 py-1.5 rounded-lg font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/45 transition flex items-center gap-1.5">
+                        <span>👁️</span> <span id="lblToggleLuuNien">Sao Lưu: Đang hiện</span>
+                    </button>
+                    <button id="btnToggleCoreStars" type="button"
+                            title="Ẩn bớt tạp diệu để soi nhanh Chính tinh, Tứ Hóa, Lục Cát & Lục Sát"
+                            class="px-2.5 py-1.5 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition flex items-center gap-1.5">
+                        <span>🎯</span> <span id="lblToggleCoreStars">Chế độ Gọn: Tắt</span>
+                    </button>
+                    <div class="inline-flex items-center rounded-lg bg-obsidian border border-slate-700 overflow-hidden">
+                        <button id="btnPrevViewYear" type="button" title="Xem năm trước"
+                                class="px-2.5 py-1.5 hover:bg-slate-800 text-slate-300 font-bold">◀</button>
+                        <span id="toolbarViewYearLabel" class="px-2.5 py-1.5 font-bold text-amber-300 text-xs">Năm 2026</span>
+                        <button id="btnNextViewYear" type="button" title="Xem năm sau"
+                                class="px-2.5 py-1.5 hover:bg-slate-800 text-slate-300 font-bold">▶</button>
+                    </div>
+                    <button id="btnToggleTheme" type="button"
+                            class="px-2.5 py-1.5 rounded-lg font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/40 transition flex items-center gap-1.5">
+                        <span>☀️</span> <span id="lblToggleTheme">Giấy Dó (In ấn)</span>
+                    </button>
+                    <button id="btnToggleMobileView" type="button"
+                            class="px-2.5 py-1.5 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition flex items-center gap-1.5">
+                        <span>📱</span> <span id="lblToggleMobileView">Xem Mobile (Thẻ)</span>
+                    </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btnOpenHourFinder" type="button"
+                            class="px-2.5 py-1.5 rounded-lg font-semibold bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-400/40 transition flex items-center gap-1.5">
+                        <span>🕒</span> Định Giờ Sinh
+                    </button>
+                    <button id="btnOpenCompareModal" type="button"
+                            class="px-2.5 py-1.5 rounded-lg font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-400/40 transition flex items-center gap-1.5">
+                        <span>⚖️</span> So Sánh 2 Lá Số
+                    </button>
+                    <button id="btnShareUrl" type="button"
+                            class="px-2.5 py-1.5 rounded-lg font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 transition flex items-center gap-1.5">
+                        <span>🔗</span> <span id="lblShareUrl">Chia Sẻ Link</span>
+                    </button>
+                </div>
+            </div>
+
             <div id="tuviChartExportArea" class="relative rounded-2xl p-2 sm:p-3 bg-obsidian border-2 border-gold-500/40 shadow-2xl overflow-x-auto">
                 <!-- Lưới 4x4 truyền thống:
                      Hàng 1: Tỵ (5)   | Ngọ (6)   | Mùi (7)   | Thân (8)
@@ -267,6 +358,284 @@
                     <svg id="chartSvgOverlay" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
 
                     <!-- Dynamic 12 Palaces + Center Thiên Bàn rendered by JS -->
+                </div>
+            </div>
+
+            <!-- Mobile Card View (12 cung gọn nhẹ cho điện thoại) -->
+            <div id="mobilePalacesView" class="hidden space-y-3"></div>
+
+            <!-- Biểu Đồ Timeline Đại Vận 10 Năm -->
+            <div class="mystic-card rounded-2xl p-4 sm:p-5 border border-gold-500/25 bg-mystic/90 shadow-xl">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-gold-400 text-base">📈</span>
+                        <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-gold-300">
+                            Biểu Đồ Biến Động Đại Vận 10 Năm (Click vào từng cột để xem cung Đại Vận)
+                        </h3>
+                    </div>
+                    <span class="text-[11px] text-slate-400">Điểm cát lợi 0–100 theo từng chu kỳ 10 năm</span>
+                </div>
+                <div id="majorPeriodTimeline" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2 items-end pt-2"></div>
+            </div>
+        </section>
+
+        <!-- ==================== PHẦN BẮC PHÁI: PHI TINH & KHÂM THIÊN MÔN (HIỆN KHI CHỌN TAB TRÊN ĐẦU) ==================== -->
+        <section id="bacPhaiSection" class="hidden mystic-card rounded-2xl p-4 sm:p-6 border border-violet-500/35 bg-mystic/95 shadow-2xl space-y-5">
+            <!-- Header & Tứ Hóa Table Selector -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500/30 via-fuchsia-500/20 to-sky-500/30 border border-violet-400/50 flex items-center justify-center text-violet-200 text-lg font-serif font-bold">
+                        四
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 id="bpSectionHeading" class="font-serif text-lg sm:text-xl font-bold bg-gradient-to-r from-violet-300 via-fuchsia-300 to-sky-300 bg-clip-text text-transparent">
+                                BẮC PHÁI — PHI TINH TỨ HÓA (18 SAO)
+                            </h2>
+                        </div>
+                        <p id="bpSectionSubheading" class="text-xs text-slate-400 mt-0.5">
+                            Bắn mũi tên Phi Tinh 3 tầng (Bản Mệnh • Đại Vận • Lưu Niên), Kỵ Xung, Chuyển Kỵ, Truy Lộc &amp; Cách Cục Lương Phái.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                    <label for="bpTuHoaTableSelect" class="text-slate-400 font-medium">Bảng Tứ Hóa:</label>
+                    <select id="bpTuHoaTableSelect"
+                            class="bg-obsidian border border-violet-400/40 rounded-lg px-2.5 py-1.5 text-xs text-violet-200 font-semibold focus:outline-none focus:border-violet-400">
+                        <option value="BAC_PHAI" selected>Bắc Phái / Khâm Thiên Chuẩn (Toàn Thư)</option>
+                        <option value="TRUNG_CHAU">Trung Châu Phái (Vương Đình Chi)</option>
+                        <option value="VIETNAM">Tử Vi Việt Nam (Tân Biên)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="bacPhaiBody" class="space-y-5">
+
+                <!-- ==================== TAB 1: BẮC PHÁI — PHI TINH TỨ HÓA ==================== -->
+                <div id="panelPhiTinh" class="space-y-5">
+                    <!-- 3-Layer Phi Tinh Mode Bar (Thiên: Bản Mệnh | Địa: Đại Vận | Nhân: Lưu Niên) -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-obsidian/80 border border-violet-500/30 text-xs">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-violet-300 font-bold">Tầng Phi Tinh:</span>
+                            <button type="button" data-phi-layer="BAN_MENH" class="bp-layer-btn kt-filter-active px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">
+                                1. Bản Mệnh (12 Cung)
+                            </button>
+                            <button type="button" data-phi-layer="DAI_VAN" class="bp-layer-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">
+                                2. Đại Vận (10 Năm)
+                            </button>
+                            <button type="button" data-phi-layer="LUU_NIEN" class="bp-layer-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">
+                                3. Lưu Niên (Năm Xem)
+                            </button>
+                            <select id="bpDaiVanSelect" class="hidden bg-obsidian border border-amber-400/50 rounded-lg px-2 py-1 text-[11px] text-amber-200 font-semibold outline-none"></select>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="bp-badge bp-badge-A">Lộc</span>
+                            <span class="bp-badge bp-badge-B">Quyền</span>
+                            <span class="bp-badge bp-badge-C">Khoa</span>
+                            <span class="bp-badge bp-badge-D">Kỵ</span>
+                            <span class="text-[11px] text-rose-300 font-semibold">┄┄▶ Kỵ Xung</span>
+                        </div>
+                    </div>
+
+                    <!-- 12-Palace Quick Phi Tinh Selector -->
+                    <div class="flex flex-wrap items-center gap-1.5" id="bpQuickPalaceBar"></div>
+
+                    <!-- 4x4 Bắc Phái Phi Tinh 18-Star Grid -->
+                    <div class="relative rounded-2xl p-2 sm:p-3 bg-obsidian border border-violet-500/40 shadow-xl overflow-x-auto">
+                        <div id="bpGrid" class="bp-grid relative min-w-[920px]">
+                            <svg id="bpSvgOverlay" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
+                        </div>
+                    </div>
+
+                    <!-- Split Analysis Panels for Phi Tinh -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <!-- Left 7 Cols: Active Phi Tinh Deep Breakdown -->
+                        <div class="lg:col-span-7 space-y-4">
+                            <div class="rounded-2xl p-4 sm:p-5 bg-obsidian/85 border border-violet-500/35 space-y-4">
+                                <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+                                    <div>
+                                        <h3 id="bpPhiTinhTitle" class="font-serif text-lg font-bold text-violet-200">
+                                            Phi Tinh Cung Mệnh
+                                        </h3>
+                                        <p id="bpPhiTinhSubtitle" class="text-xs text-slate-400 mt-0.5">
+                                            Chọn một cung bất kỳ (hoặc chuyển sang tầng Đại Vận / Lưu Niên) để bắn 4 mũi tên Phi Tinh.
+                                        </p>
+                                    </div>
+                                    <span id="bpPhiTinhStemBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-violet-500/20 border border-violet-400/40 text-violet-200">
+                                        Can Cung
+                                    </span>
+                                </div>
+
+                                <!-- Cách Cục Phi Tinh Chuẩn Lương Phái (Song Kỵ Xung, Song Lộc, Lộc Phùng Xung Phá...) -->
+                                <div id="bpPhiTinhPatterns" class="flex flex-wrap gap-2"></div>
+
+                                <!-- 4 Phi Tinh Cards -->
+                                <div id="bpPhiTinhCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+                                <!-- Chuyển Kỵ & Truy Lộc Chain -->
+                                <div id="bpChainBox" class="p-3.5 rounded-xl bg-slate-950/90 border border-fuchsia-500/30 space-y-2 text-xs"></div>
+
+                                <!-- Luận Giải Phi Tinh Cung Đang Chọn -->
+                                <div id="bpPhiTinhNarrative" class="space-y-2 text-xs sm:text-sm text-slate-200 leading-relaxed"></div>
+                            </div>
+                        </div>
+
+                        <!-- Right 5 Cols: Chấm Điểm Phi Tinh + Sinh Niên + Bảng Ma Trận Phi Kỵ / Xung -->
+                        <div class="lg:col-span-5 space-y-4">
+                            <!-- Bảng Chấm Điểm Bắc Phái Phi Tinh (0-100) -->
+                            <div id="bpScoreCard" class="rounded-2xl p-4 sm:p-5 bg-obsidian/85 border border-violet-500/40 space-y-3">
+                                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+                                    <h3 class="text-sm font-bold uppercase tracking-wider text-violet-300 flex items-center gap-2">
+                                        <span>🏆</span> Chấm Điểm Phi Tinh (0–100)
+                                    </h3>
+                                    <span id="bpScoreGradeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-violet-500/20 border border-violet-400/50 text-violet-200">
+                                        Đang chấm...
+                                    </span>
+                                </div>
+                                <div id="bpScoreSummary" class="space-y-2.5 text-xs"></div>
+                            </div>
+
+                            <div class="rounded-2xl p-4 sm:p-5 bg-obsidian/85 border border-emerald-500/30 space-y-3">
+                                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+                                    <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-2">
+                                        <span>✦</span> Sinh Niên Tứ Hóa (Bản Mệnh)
+                                    </h3>
+                                    <span id="bpSinhNienYearBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 border border-emerald-400/40 text-emerald-200">
+                                        Can Năm
+                                    </span>
+                                </div>
+                                <div id="bpPhiTinhSinhNienList" class="space-y-2 text-xs"></div>
+                            </div>
+
+                            <div class="rounded-2xl p-4 sm:p-5 bg-obsidian/85 border border-rose-500/30 space-y-3">
+                                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+                                    <h3 class="text-sm font-bold uppercase tracking-wider text-rose-300 flex items-center gap-2">
+                                        <span>⚡</span> Cung Nào Phi Lộc / Phi Kỵ Đến Mệnh – Tài – Quan?
+                                    </h3>
+                                </div>
+                                <p class="text-[11px] text-slate-400">Bấm vào từng dòng để bắn mũi tên Phi Tinh từ cung đó.</p>
+                                <div id="bpKeyImpactList" class="space-y-2 text-xs max-h-[300px] overflow-y-auto pr-1"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== TAB 2: KHÂM THIÊN MÔN (KHÂM THIÊN TỨ HÓA) ==================== -->
+                <div id="panelKhamThien" class="hidden space-y-5">
+                    <!-- Khâm Thiên Legend & Tuyến Pháp Tượng Filter -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-obsidian/80 border border-amber-500/30 text-xs">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="text-amber-300 font-bold">Ký hiệu Khâm Thiên:</span>
+                            <span class="bp-badge bp-badge-A">A (Lộc)</span>
+                            <span class="bp-badge bp-badge-B">B (Quyền)</span>
+                            <span class="bp-badge bp-badge-C">C (Khoa)</span>
+                            <span class="bp-badge bp-badge-D">D (Kỵ)</span>
+                            <span class="text-slate-500">|</span>
+                            <span class="text-[11px] text-sky-300 font-bold">♂ Nam Tinh</span>
+                            <span class="text-[11px] text-pink-300 font-bold">♀ Nữ Tinh</span>
+                            <span class="text-slate-500">|</span>
+                            <span class="bp-self-lytam">↓ Ly Tâm</span>
+                            <span class="bp-self-huongtam">→ Hướng Tâm</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5" id="ktFilterBar">
+                            <button type="button" data-kt-filter="ALL" class="kt-filter-btn kt-filter-active px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">Tất cả tuyến</button>
+                            <button type="button" data-kt-filter="A" class="kt-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">Tuyến A</button>
+                            <button type="button" data-kt-filter="B" class="kt-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">Tuyến B</button>
+                            <button type="button" data-kt-filter="C" class="kt-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">Tuyến C</button>
+                            <button type="button" data-kt-filter="D" class="kt-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">Tuyến D</button>
+                            <button type="button" data-kt-filter="AD" class="kt-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">Lưỡng Nghi A–D</button>
+                            <button type="button" data-kt-filter="BC" class="kt-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition">Lưỡng Nghi B–C</button>
+                        </div>
+                    </div>
+
+                    <!-- 4x4 Khâm Thiên Môn 18-Star Grid with Pháp Tượng SVG -->
+                    <div class="relative rounded-2xl p-2 sm:p-3 bg-obsidian border border-amber-500/40 shadow-xl overflow-x-auto">
+                        <div id="ktGrid" class="bp-grid kt-grid relative min-w-[920px]">
+                            <svg id="ktSvgOverlay" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
+                        </div>
+                    </div>
+
+                    <!-- Khâm Thiên 3-Part Deep Analysis -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <!-- Left 6 Cols: Chấm Điểm Khâm Thiên + Lai Nhân Cung + Sinh Niên + Lưỡng Nghi -->
+                        <div class="lg:col-span-6 space-y-4">
+                            <!-- Bảng Chấm Điểm Khâm Thiên Môn (0-100) -->
+                            <div id="ktScoreCard" class="rounded-2xl p-4 sm:p-5 bg-obsidian/85 border border-amber-500/45 space-y-3">
+                                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+                                    <h3 class="text-sm font-bold uppercase tracking-wider text-amber-300 flex items-center gap-2">
+                                        <span>🏆</span> Chấm Điểm Tượng Số Khâm Thiên (0–100)
+                                    </h3>
+                                    <span id="ktScoreGradeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/20 border border-amber-400/50 text-amber-200">
+                                        Đang chấm...
+                                    </span>
+                                </div>
+                                <div id="ktScoreSummary" class="space-y-2.5 text-xs"></div>
+                            </div>
+
+                            <div class="rounded-2xl p-4 sm:p-5 bg-obsidian/85 border border-amber-500/35 space-y-3">
+                                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+                                    <h3 class="text-sm font-bold uppercase tracking-wider text-amber-300 flex items-center gap-2">
+                                        <span>🌟</span> Lai Nhân Cung &amp; Sinh Niên Tứ Hóa (Nam/Nữ Tinh)
+                                    </h3>
+                                    <span id="ktLaiNhanBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 border border-amber-400/50 text-amber-200">
+                                        Lai Nhân
+                                    </span>
+                                </div>
+                                <div id="ktLaiNhanSummary" class="text-xs text-slate-200 leading-relaxed"></div>
+                                <div id="ktSinhNienList" class="space-y-2 text-xs"></div>
+                            </div>
+
+                            <div class="rounded-2xl p-4 sm:p-5 bg-obsidian/85 border border-fuchsia-500/35 space-y-3">
+                                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+                                    <h3 class="text-sm font-bold uppercase tracking-wider text-fuchsia-300 flex items-center gap-2">
+                                        <span>☯</span> Lưỡng Nghi (A–D / B–C) &amp; Song / Tam Tượng
+                                    </h3>
+                                </div>
+                                <div id="ktLuongNghiBox" class="space-y-2 text-xs"></div>
+                            </div>
+                        </div>
+
+                        <!-- Right 6 Cols: Pháp Tượng & Xâu Chuỗi Tự Hóa Đồng Loại + Hà Đồ 1-6 Cộng Tông -->
+                        <div class="lg:col-span-6 space-y-4">
+                            <div class="rounded-2xl p-4 sm:p-5 bg-obsidian/85 border border-cyan-500/35 space-y-3">
+                                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+                                    <h3 class="text-sm font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-2">
+                                        <span>🔗</span> Pháp Tượng &amp; Xâu Chuỗi Tự Hóa Đồng Loại
+                                    </h3>
+                                    <span id="ktTuHoaCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 border border-cyan-400/40 text-cyan-200">
+                                        0 Tự Hóa
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-slate-400">
+                                    Mỗi cung có Tự Hóa (↓ Ly Tâm / → Hướng Tâm) đều <strong>Pháp Tượng</strong> về cung chứa Sinh Niên đồng loại và liên kết với các cung Tự Hóa cùng ký hiệu.
+                                </p>
+                                <div id="ktChainList" class="space-y-2.5 text-xs max-h-[340px] overflow-y-auto pr-1"></div>
+                            </div>
+
+                            <div class="rounded-2xl p-4 sm:p-5 bg-obsidian/85 border border-sky-500/35 space-y-3">
+                                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+                                    <h3 class="text-sm font-bold uppercase tracking-wider text-sky-300 flex items-center gap-2">
+                                        <span>📐</span> Cấu Trúc Hà Đồ 1–6 Cộng Tông (Chuẩn Khoảng Cách 1–6)
+                                    </h3>
+                                </div>
+                                <p class="text-[11px] text-slate-400">
+                                    Mỗi cặp 1–6 đều cách đúng 6 cung theo vòng nghịch (thể – dụng liên hoàn).
+                                </p>
+                                <div id="ktHaDoBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
+                            </div>
+
+                            <!-- Ứng Kỳ Đại Vận & Lưu Niên Khâm Thiên -->
+                            <div class="rounded-2xl p-4 sm:p-5 bg-obsidian/85 border border-emerald-500/35 space-y-3">
+                                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+                                    <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-300 flex items-center gap-2">
+                                        <span>⏳</span> Ứng Kỳ Khâm Thiên (Đại Vận &amp; Lưu Niên Kích Hoạt)
+                                    </h3>
+                                </div>
+                                <div id="ktUngKyBox" class="space-y-2 text-xs"></div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -502,7 +871,7 @@
                         <input type="password" id="loginPassword" required placeholder="Nhập mật khẩu..."
                                class="w-full bg-black border border-slate-700 focus:border-sky-400 rounded-lg px-3.5 py-2 text-sm text-white outline-none" />
                     </div>
-                    <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] text-slate-400 flex items-center justify-between">
+                    <div id="demoAccountsHintBox" class="hidden p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 text-[11px] text-slate-400 items-center justify-between">
                         <span>Tài khoản mẫu có sẵn:</span>
                         <div class="flex gap-2">
                             <button type="button" id="btnFillDemoUser" class="text-sky-400 hover:underline font-semibold">minhquan / 123456</button>
@@ -549,11 +918,210 @@
         </div>
     </div>
 
+    <!-- Floating Button & Drawer: Trợ Lý AI Luận Giải Tử Vi (Gemini) -->
+    <button id="btnFloatingAiChat" type="button"
+            class="fixed bottom-5 right-5 z-40 px-4 py-3 rounded-full font-bold text-xs sm:text-sm bg-gradient-to-r from-sky-500 via-blue-600 to-violet-600 text-white shadow-2xl shadow-sky-500/30 border border-sky-300/40 hover:brightness-110 flex items-center gap-2">
+        <span class="text-base">✨</span>
+        <span>Hỏi AI Tử Vi</span>
+    </button>
+
+    <div id="aiChatDrawer" class="fixed inset-0 z-50 hidden justify-end bg-black/65 backdrop-blur-xs">
+        <div class="w-full max-w-xl h-full bg-[#05080f] border-l border-sky-500/35 shadow-2xl flex flex-col">
+            <!-- AI Header -->
+            <div class="px-4 py-3.5 border-b border-slate-800 bg-obsidian/90 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-violet-600 flex items-center justify-center text-white font-bold shadow-md">
+                        ✨
+                    </div>
+                    <div>
+                        <h3 class="font-serif text-base font-bold text-sky-300 leading-tight">Trợ Lý AI Tử Vi (Gemini)</h3>
+                        <p id="aiChartContextLabel" class="text-[11px] text-slate-400 truncate max-w-[260px]">Đang kết nối dữ liệu lá số hiện tại...</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button id="btnClearAiChat" type="button" title="Xóa lịch sử chat"
+                            class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                        Làm mới
+                    </button>
+                    <button id="btnCloseAiDrawer" type="button"
+                            class="text-slate-400 hover:text-white text-lg px-2 py-0.5">✕</button>
+                </div>
+            </div>
+
+            <!-- Model Selector & Deep Analysis Bar -->
+            <div class="px-4 py-2.5 border-b border-slate-800/80 bg-slate-950/80 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <label for="aiModelSelect" class="text-[11px] text-slate-400 font-medium">Model:</label>
+                    <select id="aiModelSelect"
+                            class="bg-black border border-sky-500/35 rounded-lg px-2.5 py-1 text-xs text-sky-300 focus:outline-none focus:border-sky-400">
+                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (Nhanh • Free)</option>
+                        <option value="gemini-3.5-flash">Gemini 3.5 Flash (Cân bằng)</option>
+                        <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Suy luận sâu)</option>
+                    </select>
+                </div>
+                <button id="btnRunDeepAnalysis" type="button"
+                        class="px-3 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-amber-500/25 to-sky-500/25 hover:brightness-125 text-amber-200 border border-amber-400/45 transition flex items-center gap-1.5">
+                    <span>📜</span> Luận Chuyên Sâu 6 Trụ Cột
+                </button>
+            </div>
+
+            <!-- Quick Prompt Chips -->
+            <div id="aiQuickPrompts" class="px-4 py-2.5 border-b border-slate-800/70 bg-obsidian/70 flex flex-wrap gap-1.5">
+                <button type="button" data-prompt="Phân tích chi tiết vận hạn năm xem hiện tại: cơ hội, rủi ro và 3 việc nên làm?"
+                        class="ai-chip px-2.5 py-1 rounded-full text-[11px] bg-slate-900 hover:bg-sky-500/20 text-slate-300 hover:text-sky-200 border border-slate-700/80 hover:border-sky-400/50 transition">
+                    🔥 Vận hạn năm nay
+                </button>
+                <button type="button" data-prompt="Dựa vào Mệnh, Quan Lộc, Tài Bạch và Thiên Di, tôi hợp ngành nghề và mô hình kiếm tiền nào nhất?"
+                        class="ai-chip px-2.5 py-1 rounded-full text-[11px] bg-slate-900 hover:bg-sky-500/20 text-slate-300 hover:text-sky-200 border border-slate-700/80 hover:border-sky-400/50 transition">
+                    🏛️ Nghề nghiệp &amp; Tài chính
+                </button>
+                <button type="button" data-prompt="Phân tích sâu cung Phu Thê và tình duyên, gia đạo của lá số này."
+                        class="ai-chip px-2.5 py-1 rounded-full text-[11px] bg-slate-900 hover:bg-sky-500/20 text-slate-300 hover:text-sky-200 border border-slate-700/80 hover:border-sky-400/50 transition">
+                    ❤️ Tình duyên &amp; Phu Thê
+                </button>
+                <button type="button" data-prompt="Đánh giá Đại vận 10 năm hiện tại của tôi đang thuận hay gặp thử thách gì?"
+                        class="ai-chip px-2.5 py-1 rounded-full text-[11px] bg-slate-900 hover:bg-sky-500/20 text-slate-300 hover:text-sky-200 border border-slate-700/80 hover:border-sky-400/50 transition">
+                    ⏳ Đại vận hiện tại
+                </button>
+                <button type="button" id="btnAskSelectedPalace"
+                        class="px-2.5 py-1 rounded-full text-[11px] bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/40 transition">
+                    🎯 Phân tích cung đang chọn
+                </button>
+            </div>
+
+            <!-- Messages List -->
+            <div id="aiChatMessages" class="flex-1 overflow-y-auto p-4 space-y-3.5">
+                <div class="p-3.5 rounded-xl bg-slate-900/90 border border-sky-500/25 text-xs text-slate-200 leading-relaxed">
+                    <div class="font-bold text-sky-300 mb-1">✦ Xin chào! Tôi là Trợ Lý AI Tử Vi (Gemini)</div>
+                    Tôi đọc trực tiếp toàn bộ <strong>12 cung, chính tinh, phụ tinh, Tứ Hóa, Tuần/Triệt và Đại Tiểu Vận</strong> chuẩn từ lá số đang hiển thị trên màn hình (không tự bịa sao).<br/>
+                    Bạn có thể bấm <strong>Luận Chuyên Sâu</strong> hoặc đặt bất kỳ câu hỏi nào bên dưới!
+                </div>
+            </div>
+
+            <!-- Input Form -->
+            <form id="aiChatForm" class="p-3.5 border-t border-slate-800 bg-obsidian/95 flex items-end gap-2">
+                <textarea id="aiQuestionInput" rows="2" placeholder="Hỏi bất cứ điều gì về lá số này... (Enter để gửi, Shift+Enter xuống dòng)"
+                          class="flex-1 bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none resize-none"></textarea>
+                <button id="btnSendAiQuestion" type="submit"
+                        class="px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-sky-400 to-blue-600 text-black hover:brightness-110 transition shadow-lg shadow-sky-500/20 h-[44px]">
+                    Gửi
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tra Cứu Nhanh Từng Sao (Click vào tên sao trên lá số) -->
+    <div id="starInfoModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-xs p-4">
+        <div class="w-full max-w-md rounded-2xl bg-[#060a10] border border-sky-500/45 shadow-2xl overflow-hidden animate-[centerIn_0.2s_ease-out]">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="text-amber-400 text-lg">✦</span>
+                    <h3 id="starModalName" class="font-serif text-lg font-bold text-sky-300">Tên Sao</h3>
+                </div>
+                <button id="btnCloseStarModal" type="button" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+            </div>
+            <div class="p-5 space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
+                <div id="starModalBadges" class="flex flex-wrap gap-2"></div>
+                <p id="starModalMeaning" class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-slate-200"></p>
+                <div class="flex justify-end pt-1">
+                    <button id="btnAskAiAboutStar" type="button"
+                            class="px-3.5 py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-black hover:brightness-110 transition">
+                        ✨ Hỏi AI sâu hơn về sao này tại cung này
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Công Cụ Định Giờ Sinh (So sánh 3 giờ liền kề) -->
+    <div id="hourFinderModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+        <div class="w-full max-w-5xl rounded-2xl bg-[#060a10] border border-indigo-400/45 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
+                <div>
+                    <h3 class="font-serif text-lg font-bold text-indigo-300">🕒 Công Cụ Định Giờ Sinh (Đối Chiếu 3 Giờ Liền Kề)</h3>
+                    <p class="text-[11px] text-slate-400">So sánh nhanh giờ trước – giờ hiện tại – giờ sau để đối chiếu tính cách Mệnh, Phụ Mẫu, Quan Lộc và chọn đúng lá số.</p>
+                </div>
+                <button id="btnCloseHourFinder" type="button" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+            </div>
+            <div id="hourFinderContent" class="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </div>
+    </div>
+
+    <!-- Modal So Sánh 2 Lá Số (Hợp Tuổi / Phối Ngẫu / Đối Tác) -->
+    <div id="compareModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+        <div class="w-full max-w-4xl rounded-2xl bg-[#060a10] border border-rose-400/45 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
+                <div>
+                    <h3 class="font-serif text-lg font-bold text-rose-300">⚖️ So Sánh 2 Lá Số (Hợp Tuổi • Phối Ngẫu • Đối Tác)</h3>
+                    <p class="text-[11px] text-slate-400">Người 1 lấy tự động từ lá số đang xem. Nhập thông tin Người 2 để chấm điểm hòa hợp 4 trục Tử Vi.</p>
+                </div>
+                <button id="btnCloseCompareModal" type="button" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <form id="compareForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end p-4 rounded-xl bg-slate-950/90 border border-slate-800">
+                    <div class="lg:col-span-2">
+                        <label class="block text-[11px] text-slate-400 mb-1">Họ tên Người 2</label>
+                        <input id="cmpName2" type="text" value="Người Đồng Hành" required
+                               class="w-full bg-black border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-rose-400" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Giới tính</label>
+                        <select id="cmpGender2" class="w-full bg-black border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white outline-none">
+                            <option value="NU">Nữ</option>
+                            <option value="NAM">Nam</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1 lg:col-span-2">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Ngày DL</label>
+                            <input id="cmpDay2" type="number" min="1" max="31" value="22" required class="w-full bg-black border border-slate-700 rounded-lg px-1.5 py-1.5 text-xs text-center text-white" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Tháng</label>
+                            <input id="cmpMonth2" type="number" min="1" max="12" value="11" required class="w-full bg-black border border-slate-700 rounded-lg px-1.5 py-1.5 text-xs text-center text-white" />
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">Năm</label>
+                            <input id="cmpYear2" type="number" min="1920" max="2099" value="1998" required class="w-full bg-black border border-slate-700 rounded-lg px-1.5 py-1.5 text-xs text-center text-white" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Giờ sinh</label>
+                        <select id="cmpHour2" class="w-full bg-black border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+                            <option value="0">Tý (23-1h)</option><option value="1">Sửu (1-3h)</option><option value="2">Dần (3-5h)</option>
+                            <option value="3">Mão (5-7h)</option><option value="4">Thìn (7-9h)</option><option value="5">Tỵ (9-11h)</option>
+                            <option value="6" selected>Ngọ (11-13h)</option><option value="7">Mùi (13-15h)</option><option value="8">Thân (15-17h)</option>
+                            <option value="9">Dậu (17-19h)</option><option value="10">Tuất (19-21h)</option><option value="11">Hợi (21-23h)</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-3">
+                        <label class="block text-[11px] text-slate-400 mb-1">Mục đích đối chiếu</label>
+                        <select id="cmpRelationType" class="w-full bg-black border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-amber-300">
+                            <option value="COUPLE">❤️ Tình Duyên / Vợ Chồng (Phu Thê – Mệnh)</option>
+                            <option value="PARTNER">🤝 Đối Tác Kinh Doanh / Đồng Nghiệp (Nô Bộc – Mệnh)</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-3">
+                        <button type="submit"
+                                class="w-full py-2 rounded-lg font-bold text-xs uppercase tracking-wider bg-gradient-to-r from-rose-500 to-amber-500 text-black hover:brightness-110 transition">
+                            ⚖️ Chấm Điểm Hòa Hợp Ngay
+                        </button>
+                    </div>
+                </form>
+                <div id="compareResultBox" class="space-y-3 text-xs text-slate-300">
+                    <div class="text-center py-6 text-slate-400">Nhập thông tin Người 2 rồi bấm <strong>Chấm Điểm Hòa Hợp Ngay</strong>.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Footer -->
     <footer class="relative z-10 border-t border-slate-800/80 bg-obsidian/90 py-5 mt-10 text-center text-xs text-slate-500">
         <p>Tử Vi Đẩu Số Chân Truyền • Thuật Toán Lịch Âm Dương Hồ Ngọc Đức (GMT+7) & An Sao Tam Hợp Phái • Giao Diện Huyền Học Đông Phương</p>
     </footer>
 
     <script src="/js/app.js"></script>
+    <script src="/js/features.js"></script>
+    <script src="/js/bacphai.js"></script>
 </body>
 </html>

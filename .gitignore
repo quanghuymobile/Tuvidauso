@@ -17,3 +17,7 @@ Thumbs.db
 .idea/
 .vscode/
 *.iml
+
+# Local secrets & env
+.env
+application-local.properties

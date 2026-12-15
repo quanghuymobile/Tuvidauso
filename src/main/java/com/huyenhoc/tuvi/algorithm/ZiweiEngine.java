@@ -155,6 +155,15 @@ public class ZiweiEngine {
         STAR_ELEMENTS.put("Hóa Quyền", "MOC");
         STAR_ELEMENTS.put("Hóa Khoa", "MOC");
         STAR_ELEMENTS.put("Hóa Kỵ", "THUY");
+        STAR_ELEMENTS.put("L.Hóa Lộc", "MOC");
+        STAR_ELEMENTS.put("L.Hóa Quyền", "MOC");
+        STAR_ELEMENTS.put("L.Hóa Khoa", "MOC");
+        STAR_ELEMENTS.put("L.Hóa Kỵ", "THUY");
+        STAR_ELEMENTS.put("ĐV.Hóa Lộc", "MOC");
+        STAR_ELEMENTS.put("ĐV.Hóa Quyền", "MOC");
+        STAR_ELEMENTS.put("ĐV.Hóa Khoa", "MOC");
+        STAR_ELEMENTS.put("ĐV.Hóa Kỵ", "THUY");
+        STAR_ELEMENTS.put("L.Đào Hoa", "MOC");
 
         // Lục Sát
         STAR_ELEMENTS.put("Kình Dương", "KIM");
@@ -619,6 +628,27 @@ public class ZiweiEngine {
         addStar(palaces, Math.floorMod(luuLocTonBr - 1, 12), "L.Đà La", false, false, "LUU_NIEN");
         int[] luuTamHop = getTamHopYearStars(viewYearBranch);
         addStar(palaces, luuTamHop[0], "L.Thiên Mã", false, true, "LUU_NIEN");
+        addStar(palaces, luuTamHop[1], "L.Đào Hoa", false, true, "LUU_NIEN");
+
+        // Lưu Tứ Hóa theo Thiên Can năm xem (L.Hóa Lộc, L.Hóa Quyền, L.Hóa Khoa, L.Hóa Kỵ)
+        String[] luuTuHoaTargets = getTuHoaTargets(viewYearStem, isToanThu);
+        placeLuuTuHoa(palaces, luuTuHoaTargets[0], "L.Hóa Lộc", true);
+        placeLuuTuHoa(palaces, luuTuHoaTargets[1], "L.Hóa Quyền", true);
+        placeLuuTuHoa(palaces, luuTuHoaTargets[2], "L.Hóa Khoa", true);
+        placeLuuTuHoa(palaces, luuTuHoaTargets[3], "L.Hóa Kỵ", false);
+
+        // Đại vận Tứ Hóa theo Thiên Can của cung Đại vận hiện tại (ĐV.Hóa Lộc, ĐV.Hóa Quyền, ĐV.Hóa Khoa, ĐV.Hóa Kỵ)
+        palaces.stream().filter(p -> p.isCurrentMajorPeriod).findFirst().ifPresent(dvPalace -> {
+            int dvStem = List.of("Giáp", "Ất", "Bính", "Đinh", "Mậu", "Kỷ", "Canh", "Tân", "Nhâm", "Quý")
+                    .indexOf(dvPalace.palaceStem);
+            if (dvStem >= 0) {
+                String[] dvTuHoaTargets = getTuHoaTargets(dvStem, isToanThu);
+                placeLuuTuHoa(palaces, dvTuHoaTargets[0], "ĐV.Hóa Lộc", true);
+                placeLuuTuHoa(palaces, dvTuHoaTargets[1], "ĐV.Hóa Quyền", true);
+                placeLuuTuHoa(palaces, dvTuHoaTargets[2], "ĐV.Hóa Khoa", true);
+                placeLuuTuHoa(palaces, dvTuHoaTargets[3], "ĐV.Hóa Kỵ", false);
+            }
+        });
 
         // Tính Nguyệt Hạn (Tháng 1..12 của năm xem) chuẩn Diễn Đàn Tử Vi Việt Nam:
         // Từ cung Tiểu Hạn của năm xem coi là tháng Giêng, đếm nghịch đến tháng sinh, thuận đến giờ sinh -> Tháng 1
@@ -685,6 +715,29 @@ public class ZiweiEngine {
             }
         }
         addStar(palaces, foundBranch, hoaStarName, false, isAuspicious, "TU_HOA");
+    }
+
+    private void placeLuuTuHoa(List<PalaceInfo> palaces, String targetStarName, String luuHoaStarName, boolean isAuspicious) {
+        int foundBranch = -1;
+        for (PalaceInfo p : palaces) {
+            for (StarInfo s : p.majorStars) {
+                if (s.name.equals(targetStarName)) {
+                    foundBranch = p.branchIndex;
+                    break;
+                }
+            }
+            if (foundBranch >= 0) break;
+            for (StarInfo s : p.goodStars) {
+                if (s.name.equals(targetStarName)) {
+                    foundBranch = p.branchIndex;
+                    break;
+                }
+            }
+            if (foundBranch >= 0) break;
+        }
+        if (foundBranch >= 0) {
+            addStar(palaces, foundBranch, luuHoaStarName, false, isAuspicious, "LUU_NIEN");
+        }
     }
 
     /**
