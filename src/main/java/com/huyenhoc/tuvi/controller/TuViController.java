@@ -1,12 +1,15 @@
 package com.huyenhoc.tuvi.controller;
 
 import com.huyenhoc.tuvi.algorithm.LunisolarConverter;
+import com.huyenhoc.tuvi.config.RateLimitService;
 import com.huyenhoc.tuvi.model.TuViModels.*;
 import com.huyenhoc.tuvi.service.AdvancedTuViService;
 import com.huyenhoc.tuvi.service.AdvancedTuViService.CompareRequest;
 import com.huyenhoc.tuvi.service.AuthService;
 import com.huyenhoc.tuvi.service.AuthService.UserDto;
 import com.huyenhoc.tuvi.service.InterpretationService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,15 +24,20 @@ import java.util.Map;
 @RequestMapping("/api/tuvi")
 public class TuViController {
 
+    private static final int MAX_CHART_REQ_PER_MIN = 40;
+    private static final long ONE_MIN_MS = 60_000L;
+
     private final InterpretationService interpretationService;
     private final AuthService authService;
     private final AdvancedTuViService advancedTuViService;
+    private final RateLimitService rateLimitService;
 
     public TuViController(InterpretationService interpretationService, AuthService authService,
-                          AdvancedTuViService advancedTuViService) {
+                          AdvancedTuViService advancedTuViService, RateLimitService rateLimitService) {
         this.interpretationService = interpretationService;
         this.authService = authService;
         this.advancedTuViService = advancedTuViService;
+        this.rateLimitService = rateLimitService;
     }
 
     @GetMapping("/health")
@@ -38,14 +46,45 @@ public class TuViController {
     }
 
     @PostMapping("/calculate")
-    public ResponseEntity<ChartResponse> calculateChart(
+    public ResponseEntity<?> calculateChart(
             @RequestBody ChartRequest request,
             @RequestParam(defaultValue = "true") boolean save,
-            @RequestHeader(value = "Authorization", required = false) String token) {
+            @RequestHeader(value = "Authorization", required = false) String token,
+            HttpServletRequest httpReq) {
+        String ip = rateLimitService.extractClientIp(httpReq);
+        if (!rateLimitService.allow("tuvi_calc", ip, MAX_CHART_REQ_PER_MIN, ONE_MIN_MS)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of("success", false, "message", "Bạn thao tác quá nhanh. Vui lòng đợi vài giây rồi thử lại."));
+        }
+        validateChartRequest(request);
         UserDto user = authService.getUserByToken(token);
         Long userId = (user != null) ? user.id : null;
         ChartResponse response = interpretationService.generateAndSaveChart(request, save, userId);
         return ResponseEntity.ok(response);
+    }
+
+    private void validateChartRequest(ChartRequest req) {
+        if (req == null) {
+            throw new IllegalArgumentException("Thiếu thông tin lập lá số.");
+        }
+        if (req.day < 1 || req.day > 31) {
+            throw new IllegalArgumentException("Ngày sinh phải trong khoảng 1–31.");
+        }
+        if (req.month < 1 || req.month > 12) {
+            throw new IllegalArgumentException("Tháng sinh phải trong khoảng 1–12.");
+        }
+        if (req.year < 1900 || req.year > 2100) {
+            throw new IllegalArgumentException("Năm sinh phải trong khoảng 1900–2100.");
+        }
+        if (req.viewYear != 0 && (req.viewYear < 1900 || req.viewYear > 2100)) {
+            throw new IllegalArgumentException("Năm xem hạn phải trong khoảng 1900–2100.");
+        }
+        if (req.fullName != null) {
+            req.fullName = req.fullName.trim().replaceAll("[\\p{Cntrl}]", "");
+            if (req.fullName.length() > 80) {
+                req.fullName = req.fullName.substring(0, 80);
+            }
+        }
     }
 
     @GetMapping("/convert-date")

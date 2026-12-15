@@ -28,6 +28,8 @@ public class AuthService {
     private static final int PBKDF2_ITERATIONS = 65536;
     private static final int PBKDF2_KEY_LENGTH = 256;
     private static final long SESSION_TTL_DAYS = 7;
+    private static final java.util.regex.Pattern USERNAME_PATTERN = java.util.regex.Pattern.compile("^[a-z0-9._-]{3,32}$");
+    private static final java.util.regex.Pattern EMAIL_PATTERN = java.util.regex.Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$");
 
     private final JdbcTemplate jdbcTemplate;
     private final SecureRandom secureRandom = new SecureRandom();
@@ -112,19 +114,28 @@ public class AuthService {
     }
 
     public UserDto register(RegisterRequest req) {
-        if (req.username == null || req.username.trim().length() < 3) {
+        if (req == null || req.username == null || req.username.trim().length() < 3) {
             throw new IllegalArgumentException("Tên đăng nhập phải có ít nhất 3 ký tự.");
         }
-        if (req.password == null || req.password.length() < 6) {
-            throw new IllegalArgumentException("Mật khẩu phải có ít nhất 6 ký tự.");
-        }
         String username = req.username.trim().toLowerCase();
+        if (!USERNAME_PATTERN.matcher(username).matches()) {
+            throw new IllegalArgumentException("Tên đăng nhập chỉ gồm chữ thường, số, dấu chấm, gạch dưới/ngang (3–32 ký tự).");
+        }
+        if (req.password == null || req.password.length() < 6 || req.password.length() > 128) {
+            throw new IllegalArgumentException("Mật khẩu phải từ 6 đến 128 ký tự.");
+        }
         String email = (req.email == null || req.email.isBlank())
                 ? username + "@tuvi.vn"
                 : req.email.trim().toLowerCase();
+        if (email.length() > 120 || !EMAIL_PATTERN.matcher(email).matches()) {
+            throw new IllegalArgumentException("Định dạng Email không hợp lệ.");
+        }
         String fullName = (req.fullName == null || req.fullName.isBlank())
                 ? req.username.trim()
-                : req.fullName.trim();
+                : req.fullName.trim().replaceAll("[\\p{Cntrl}]", "");
+        if (fullName.length() > 80) {
+            fullName = fullName.substring(0, 80);
+        }
 
         Integer existingUser = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM users WHERE LOWER(username) = ? OR LOWER(email) = ?",
@@ -147,15 +158,18 @@ public class AuthService {
     }
 
     public UserDto login(LoginRequest req) {
-        if (req.usernameOrEmail == null || req.usernameOrEmail.isBlank() || req.password == null) {
+        if (req == null || req.usernameOrEmail == null || req.usernameOrEmail.isBlank() || req.password == null) {
             throw new IllegalArgumentException("Vui lòng nhập đầy đủ tên đăng nhập/email và mật khẩu.");
+        }
+        if (req.password.length() > 128 || req.usernameOrEmail.length() > 128) {
+            throw new IllegalArgumentException("Tài khoản hoặc mật khẩu không chính xác.");
         }
         String key = req.usernameOrEmail.trim().toLowerCase();
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(
                 "SELECT * FROM users WHERE LOWER(username) = ? OR LOWER(email) = ?",
                 key, key);
         if (rows.isEmpty()) {
-            throw new IllegalArgumentException("Tài khoản không tồn tại hoặc sai thông tin đăng nhập.");
+            throw new IllegalArgumentException("Tài khoản hoặc mật khẩu không chính xác.");
         }
 
         Map<String, Object> user = rows.get(0);
@@ -189,20 +203,23 @@ public class AuthService {
     public UserDto getUserByToken(String token) {
         if (token == null || token.isBlank()) return null;
         String cleanToken = token.replace("Bearer ", "").trim();
+        if (cleanToken.isEmpty() || cleanToken.length() > 128) return null;
+        String hashedToken = sha256Hex(cleanToken);
         List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-            SELECT u.id, u.username, u.email, u.full_name, u.role, s.created_at
+            SELECT u.id, u.username, u.email, u.full_name, u.role, s.created_at, s.token AS stored_token
             FROM user_sessions s
             JOIN users u ON s.user_id = u.id
-            WHERE s.token = ?
-        """, cleanToken);
+            WHERE s.token = ? OR s.token = ?
+        """, hashedToken, cleanToken);
 
         if (rows.isEmpty()) return null;
         Map<String, Object> u = rows.get(0);
+        String storedToken = (String) col(u, "stored_token");
         Object createdAtObj = col(u, "created_at");
         if (createdAtObj instanceof Timestamp ts) {
             Instant expiry = ts.toInstant().plus(SESSION_TTL_DAYS, ChronoUnit.DAYS);
             if (Instant.now().isAfter(expiry)) {
-                jdbcTemplate.update("DELETE FROM user_sessions WHERE token = ?", cleanToken);
+                jdbcTemplate.update("DELETE FROM user_sessions WHERE token = ?", storedToken);
                 return null;
             }
         }
@@ -219,7 +236,9 @@ public class AuthService {
     public void logout(String token) {
         if (token == null || token.isBlank()) return;
         String cleanToken = token.replace("Bearer ", "").trim();
-        jdbcTemplate.update("DELETE FROM user_sessions WHERE token = ?", cleanToken);
+        if (cleanToken.isEmpty() || cleanToken.length() > 128) return;
+        String hashedToken = sha256Hex(cleanToken);
+        jdbcTemplate.update("DELETE FROM user_sessions WHERE token = ? OR token = ?", hashedToken, cleanToken);
     }
 
     private Long createAccount(String username, String email, String rawPassword, String fullName, String role) {
@@ -250,9 +269,25 @@ public class AuthService {
     }
 
     private String createSessionToken(Long userId) {
-        String token = UUID.randomUUID().toString().replace("-", "") + generateRandomHex(16);
-        jdbcTemplate.update("INSERT INTO user_sessions (token, user_id) VALUES (?, ?)", token, userId);
-        return token;
+        // Dọn dẹp các phiên đã hết hạn để tránh phình bảng user_sessions
+        try {
+            Timestamp cutoff = Timestamp.from(Instant.now().minus(SESSION_TTL_DAYS, ChronoUnit.DAYS));
+            jdbcTemplate.update("DELETE FROM user_sessions WHERE created_at < ?", cutoff);
+        } catch (Exception ignored) {
+        }
+        String rawToken = UUID.randomUUID().toString().replace("-", "") + generateRandomHex(16);
+        String hashedToken = sha256Hex(rawToken);
+        jdbcTemplate.update("INSERT INTO user_sessions (token, user_id) VALUES (?, ?)", hashedToken, userId);
+        return rawToken;
+    }
+
+    private String sha256Hex(String input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return toHex(digest.digest(input.getBytes(StandardCharsets.UTF_8)));
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi băm token phiên", e);
+        }
     }
 
     private String generateRandomHex(int byteLen) {

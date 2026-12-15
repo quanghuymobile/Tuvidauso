@@ -13,7 +13,7 @@ services:
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
       - key: CORS_ALLOWED_ORIGINS
-        value: "*"
+        value: "https://tuvidauso-4c0v.onrender.com,http://localhost:8088,http://127.0.0.1:8088"
       - key: SPRING_DATASOURCE_DRIVER
         value: org.postgresql.Driver
       - key: SPRING_DATASOURCE_URL
