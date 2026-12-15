@@ -1248,12 +1248,23 @@ public class InterpretationService {
                 || (menh.majorStars.isEmpty() && hasMajorStar(di, "Thái Dương") && hasMajorStar(di, "Thái Âm"));
 
         // Nhận diện Cách Cục lớn (Tam Hợp Mệnh - Tài - Quan) chuẩn kinh điển
-        if (tamHopMajor.contains("Tử Vi") || tamHopMajor.contains("Thiên Phủ")
-                || (tamHopMajor.contains("Vũ Khúc") && tamHopMajor.contains("Thiên Tướng"))) {
+        boolean hasPhu = tamHopMajor.contains("Thiên Phủ");
+        boolean hasTuong = tamHopMajor.contains("Thiên Tướng");
+        boolean hasTuVuLiem = tamHopMajor.contains("Tử Vi") || tamHopMajor.contains("Vũ Khúc") || tamHopMajor.contains("Liêm Trinh");
+        boolean hasSatPhaTham = tamHopMajor.contains("Thất Sát") || tamHopMajor.contains("Phá Quân") || tamHopMajor.contains("Tham Lang");
+
+        if (hasPhu && hasTuong && !hasTuVuLiem && !hasSatPhaTham) {
+            ov.patternTitle = menh.majorStars.isEmpty()
+                    ? "Cách Cục: Phủ Tướng Triều Viên (Mệnh Vô Chính Diệu)"
+                    : "Cách Cục: Phủ Tướng Triều Viên";
+            ov.patternDescription = "Tam hợp Mệnh - Tài - Quan hội tụ cặp Tài Khố & Ấn Tinh (Thiên Phủ, Thiên Tướng) chầu về, không có Tử Vi / Vũ Khúc / Liêm Trinh đồng tam hợp. Chủ về phong thái điềm đạm, chữ tín cao, đời sống ổn định, giỏi quản lý tài sản – điều phối và dễ được quý nhân nâng đỡ.";
+        } else if (hasTuVuLiem && (hasPhu || hasTuong) && !hasSatPhaTham) {
             ov.patternTitle = "Cách Cục: Tử Phủ Vũ Tướng Cách";
-            ov.patternDescription = "Tam hợp Mệnh - Tài - Quan hội tụ bộ Đế Tinh & Tài Ấn (Tử Vi, Thiên Phủ, Vũ Khúc, Thiên Tướng). Đây là bộ sao mẫu mực của khí chất lãnh đạo, tài tổ chức, quản trị tài chính vững vàng và năng lực gánh vác đại sự.";
-        } else if (tamHopMajor.contains("Thất Sát") || tamHopMajor.contains("Phá Quân") || tamHopMajor.contains("Tham Lang")) {
-            ov.patternTitle = "Cách Cục: Sát Phá Tham (Trúc La Tam Hạn)";
+            ov.patternDescription = "Tam hợp Mệnh - Tài - Quan hội tụ bộ Đế Tinh & Tài Ấn (Tử Vi, Thiên Phủ, Vũ Khúc, Thiên Tướng, Liêm Trinh). Đây là bộ sao mẫu mực của khí chất lãnh đạo, tài tổ chức, quản trị tài chính vững vàng và năng lực gánh vác đại sự.";
+        } else if (hasSatPhaTham) {
+            ov.patternTitle = hasTuVuLiem
+                    ? "Cách Cục: Sát Phá Liêm Tham"
+                    : "Cách Cục: Sát Phá Tham (Trúc La Tam Hạn)";
             ov.patternDescription = "Tam hợp Mệnh - Tài - Quan thuộc bộ Sát - Phá - Tham đầy bản lĩnh tiên phong, quyết đoán và giàu khát vọng đột phá. Đương số là người dám nghĩ dám làm, lập nghiệp từ thực chiến và tỏa sáng mạnh mẽ trong thời đại đổi mới.";
         } else if (tamHopMajor.contains("Cự Môn") && tamHopMajor.contains("Thái Dương")) {
             ov.patternTitle = "Cách Cục: Cự Nhật Đồng Lâm / Cự Nhật Chiếu Mệnh";
