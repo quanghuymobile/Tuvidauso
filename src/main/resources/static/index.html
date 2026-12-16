@@ -117,6 +117,10 @@
                             <div id="headerUserRole" class="text-[10px] text-slate-400 mt-0.5">Thành viên</div>
                         </div>
                     </div>
+                    <button id="btnOpenAdminPanel" type="button"
+                            class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/50 transition">
+                        🛡️ Quản Trị RBAC
+                    </button>
                     <button id="btnLogout" type="button"
                             class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 transition">
                         Đăng Xuất
@@ -1110,6 +1114,32 @@
                 </form>
                 <div id="compareResultBox" class="space-y-3 text-xs text-slate-300">
                     <div class="text-center py-6 text-slate-400">Nhập thông tin Người 2 rồi bấm <strong>Chấm Điểm Hòa Hợp Ngay</strong>.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Quản Trị Phân Quyền RBAC / ABAC & Audit Log (Chỉ dành cho ADMIN) -->
+    <div id="adminPanelModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-xs p-4">
+        <div class="w-full max-w-5xl rounded-2xl bg-[#060a10] border border-amber-400/45 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
+                <div>
+                    <h3 class="font-serif text-lg font-bold text-amber-300">🛡️ Quản Trị Phân Quyền RBAC / ABAC &amp; Audit Log</h3>
+                    <p class="text-[11px] text-slate-400">Quản lý vai trò (USER / VIP / ADMIN), trạng thái tài khoản (ACTIVE / LOCKED) và nhật ký kiểm soát truy cập.</p>
+                </div>
+                <button id="btnCloseAdminPanel" type="button" class="text-slate-400 hover:text-white text-lg px-2">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5 text-xs">
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold uppercase tracking-wider text-sky-300">👤 Danh Sách Tài Khoản (RBAC Role &amp; ABAC Status)</h4>
+                        <button id="btnRefreshAdminData" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-semibold">↻ Làm mới</button>
+                    </div>
+                    <div id="adminUsersTableBox" class="overflow-x-auto rounded-xl border border-slate-800"></div>
+                </div>
+                <div class="space-y-2.5">
+                    <h4 class="font-bold uppercase tracking-wider text-rose-300">📜 Nhật Ký Bảo Mật Gần Nhất (Security Audit Log)</h4>
+                    <div id="adminAuditLogsBox" class="space-y-1.5 max-h-[260px] overflow-y-auto pr-1"></div>
                 </div>
             </div>
         </div>

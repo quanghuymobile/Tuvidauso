@@ -3,6 +3,10 @@ package com.huyenhoc.tuvi.controller;
 import com.huyenhoc.tuvi.algorithm.LunisolarConverter;
 import com.huyenhoc.tuvi.config.RateLimitService;
 import com.huyenhoc.tuvi.model.TuViModels.*;
+import com.huyenhoc.tuvi.security.AbacPolicyEngine;
+import com.huyenhoc.tuvi.security.AbacPolicyEngine.PolicyDecision;
+import com.huyenhoc.tuvi.security.AuditLogService;
+import com.huyenhoc.tuvi.security.Permission;
 import com.huyenhoc.tuvi.service.AdvancedTuViService;
 import com.huyenhoc.tuvi.service.AdvancedTuViService.CompareRequest;
 import com.huyenhoc.tuvi.service.AuthService;
@@ -31,13 +35,18 @@ public class TuViController {
     private final AuthService authService;
     private final AdvancedTuViService advancedTuViService;
     private final RateLimitService rateLimitService;
+    private final AbacPolicyEngine policyEngine;
+    private final AuditLogService auditLogService;
 
     public TuViController(InterpretationService interpretationService, AuthService authService,
-                          AdvancedTuViService advancedTuViService, RateLimitService rateLimitService) {
+                          AdvancedTuViService advancedTuViService, RateLimitService rateLimitService,
+                          AbacPolicyEngine policyEngine, AuditLogService auditLogService) {
         this.interpretationService = interpretationService;
         this.authService = authService;
         this.advancedTuViService = advancedTuViService;
         this.rateLimitService = rateLimitService;
+        this.policyEngine = policyEngine;
+        this.auditLogService = auditLogService;
     }
 
     @GetMapping("/health")
@@ -130,17 +139,27 @@ public class TuViController {
     @DeleteMapping("/history/{id}")
     public ResponseEntity<Map<String, Object>> deleteHistory(
             @PathVariable Long id,
-            @RequestHeader(value = "Authorization", required = false) String token) {
+            @RequestHeader(value = "Authorization", required = false) String token,
+            HttpServletRequest httpReq) {
         UserDto user = authService.getUserByToken(token);
+        String ip = rateLimitService.extractClientIp(httpReq);
+        if (user != null && "LOCKED".equalsIgnoreCase(user.status)) {
+            auditLogService.record(user.id, user.username, user.role, "CHART_DELETE", "chart:" + id, "DENY", "Account locked", ip);
+            return ResponseEntity.status(403).body(Map.of("deleted", false, "message", "Tài khoản của bạn đang bị khóa."));
+        }
         Long userId = (user != null) ? user.id : null;
-        boolean isAdmin = (user != null && "ADMIN".equalsIgnoreCase(user.role));
-        boolean deleted = interpretationService.deleteHistoryById(id, userId, isAdmin);
+        boolean canDeleteAny = policyEngine.evaluate(user, Permission.CHART_DELETE_ANY).allowed();
+        boolean deleted = interpretationService.deleteHistoryById(id, userId, canDeleteAny);
         if (!deleted) {
+            auditLogService.record(userId, user != null ? user.username : "GUEST",
+                    policyEngine.resolveRole(user).name(), "CHART_DELETE", "chart:" + id, "DENY", "Not owner or not found", ip);
             return ResponseEntity.status(403).body(Map.of(
                     "deleted", false,
                     "message", "Bạn không có quyền xóa lá số này hoặc lá số không tồn tại."
             ));
         }
+        auditLogService.record(userId, user != null ? user.username : "GUEST",
+                policyEngine.resolveRole(user).name(), "CHART_DELETE", "chart:" + id, "ALLOW", "Deleted chart", ip);
         return ResponseEntity.ok(Map.of("deleted", true, "id", id));
     }
 

@@ -43,6 +43,7 @@ public class AuthService {
         public String email;
         public String fullName;
         public String role;
+        public String status; // ACTIVE or LOCKED
         public String token;
     }
 
@@ -73,9 +74,16 @@ public class AuthService {
                 salt VARCHAR(64) NOT NULL,
                 full_name VARCHAR(128),
                 role VARCHAR(32) DEFAULT 'USER',
+                status VARCHAR(16) DEFAULT 'ACTIVE',
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )
         """);
+
+        // Nâng cấp an toàn cho DB cũ chưa có cột status (H2 & PostgreSQL đều hỗ trợ ADD COLUMN IF NOT EXISTS)
+        try {
+            jdbcTemplate.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(16) DEFAULT 'ACTIVE'");
+        } catch (Exception ignored) {
+        }
 
         jdbcTemplate.execute("""
             CREATE TABLE IF NOT EXISTS user_sessions (
@@ -153,6 +161,7 @@ public class AuthService {
         dto.email = email;
         dto.fullName = fullName;
         dto.role = "USER";
+        dto.status = "ACTIVE";
         dto.token = token;
         return dto;
     }
@@ -181,6 +190,11 @@ public class AuthService {
             throw new IllegalArgumentException("Tài khoản hoặc mật khẩu không chính xác.");
         }
 
+        String status = col(user, "status") != null ? String.valueOf(col(user, "status")) : "ACTIVE";
+        if ("LOCKED".equalsIgnoreCase(status)) {
+            throw new IllegalArgumentException("Tài khoản này đang bị tạm khóa. Vui lòng liên hệ quản trị viên.");
+        }
+
         Long userId = ((Number) col(user, "id")).longValue();
         // Tự động nâng cấp tài khoản cũ (SHA-256) sang PBKDF2 mạnh hơn khi đăng nhập thành công
         if (expectedHash != null && !expectedHash.startsWith("pbkdf2$")) {
@@ -196,6 +210,7 @@ public class AuthService {
         dto.email = (String) col(user, "email");
         dto.fullName = (String) col(user, "full_name");
         dto.role = (String) col(user, "role");
+        dto.status = status;
         dto.token = token;
         return dto;
     }
@@ -206,7 +221,7 @@ public class AuthService {
         if (cleanToken.isEmpty() || cleanToken.length() > 128) return null;
         String hashedToken = sha256Hex(cleanToken);
         List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
-            SELECT u.id, u.username, u.email, u.full_name, u.role, s.created_at, s.token AS stored_token
+            SELECT u.id, u.username, u.email, u.full_name, u.role, u.status, s.created_at, s.token AS stored_token
             FROM user_sessions s
             JOIN users u ON s.user_id = u.id
             WHERE s.token = ? OR s.token = ?
@@ -229,8 +244,52 @@ public class AuthService {
         dto.email = (String) col(u, "email");
         dto.fullName = (String) col(u, "full_name");
         dto.role = (String) col(u, "role");
+        dto.status = col(u, "status") != null ? String.valueOf(col(u, "status")) : "ACTIVE";
         dto.token = cleanToken;
         return dto;
+    }
+
+    public List<Map<String, Object>> listAllUsers() {
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList("""
+            SELECT id, username, email, full_name, role, status, created_at
+            FROM users
+            ORDER BY id ASC
+        """);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", ((Number) col(r, "id")).longValue());
+            item.put("username", col(r, "username"));
+            item.put("email", col(r, "email"));
+            item.put("fullName", col(r, "full_name"));
+            item.put("role", col(r, "role"));
+            item.put("status", col(r, "status") != null ? col(r, "status") : "ACTIVE");
+            item.put("createdAt", col(r, "created_at"));
+            result.add(item);
+        }
+        return result;
+    }
+
+    public boolean updateUserRole(Long targetUserId, String newRole) {
+        String normalized = newRole == null ? "" : newRole.trim().toUpperCase();
+        if (!Set.of("USER", "VIP", "ADMIN").contains(normalized)) {
+            throw new IllegalArgumentException("Vai trò hợp lệ chỉ gồm: USER, VIP, ADMIN.");
+        }
+        int updated = jdbcTemplate.update("UPDATE users SET role = ? WHERE id = ?", normalized, targetUserId);
+        return updated > 0;
+    }
+
+    public boolean updateUserStatus(Long targetUserId, String newStatus) {
+        String normalized = newStatus == null ? "" : newStatus.trim().toUpperCase();
+        if (!Set.of("ACTIVE", "LOCKED").contains(normalized)) {
+            throw new IllegalArgumentException("Trạng thái hợp lệ chỉ gồm: ACTIVE, LOCKED.");
+        }
+        int updated = jdbcTemplate.update("UPDATE users SET status = ? WHERE id = ?", normalized, targetUserId);
+        if (updated > 0 && "LOCKED".equals(normalized)) {
+            // Thu hồi ngay mọi phiên đăng nhập hiện có khi khóa tài khoản
+            jdbcTemplate.update("DELETE FROM user_sessions WHERE user_id = ?", targetUserId);
+        }
+        return updated > 0;
     }
 
     public void logout(String token) {

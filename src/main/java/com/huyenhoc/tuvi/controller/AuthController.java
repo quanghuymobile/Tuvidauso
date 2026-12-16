@@ -1,6 +1,10 @@
 package com.huyenhoc.tuvi.controller;
 
 import com.huyenhoc.tuvi.config.RateLimitService;
+import com.huyenhoc.tuvi.security.AbacPolicyEngine;
+import com.huyenhoc.tuvi.security.Permission;
+import com.huyenhoc.tuvi.security.Role;
+import com.huyenhoc.tuvi.security.RolePermissions;
 import com.huyenhoc.tuvi.service.AuthService;
 import com.huyenhoc.tuvi.service.AuthService.LoginRequest;
 import com.huyenhoc.tuvi.service.AuthService.RegisterRequest;
@@ -10,11 +14,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * RESTful API Controller cho Đăng Ký, Đăng Nhập, Đăng Xuất và Kiểm Tra Phiên Người Dùng
- * Tích hợp chống brute-force mật khẩu & spam đăng ký theo IP.
+ * Tích hợp chống brute-force mật khẩu, spam đăng ký & trả về ma trận RBAC/ABAC của người dùng.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -27,15 +33,34 @@ public class AuthController {
 
     private final AuthService authService;
     private final RateLimitService rateLimitService;
+    private final AbacPolicyEngine policyEngine;
 
-    public AuthController(AuthService authService, RateLimitService rateLimitService) {
+    public AuthController(AuthService authService, RateLimitService rateLimitService, AbacPolicyEngine policyEngine) {
         this.authService = authService;
         this.rateLimitService = rateLimitService;
+        this.policyEngine = policyEngine;
     }
 
     @GetMapping("/config")
     public ResponseEntity<Map<String, Object>> authConfig() {
         return ResponseEntity.ok(Map.of("demoUsersEnabled", authService.isDemoUsersEnabled()));
+    }
+
+    @GetMapping("/access")
+    public ResponseEntity<Map<String, Object>> getAccessProfile(
+            @RequestHeader(value = "Authorization", required = false) String token,
+            HttpServletRequest httpReq) {
+        UserDto user = authService.getUserByToken(token);
+        Role role = policyEngine.resolveRole(user);
+        String ip = rateLimitService.extractClientIp(httpReq);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("authenticated", user != null);
+        body.put("role", role.name());
+        body.put("status", user != null ? user.status : "GUEST");
+        body.put("permissions", RolePermissions.getPermissions(role).stream().map(Permission::name).sorted().collect(Collectors.toList()));
+        body.put("dailyAiLimit", RolePermissions.getDailyAiLimit(role));
+        body.put("dailyAiUsed", policyEngine.getDailyAiUsed(user, ip));
+        return ResponseEntity.ok(body);
     }
 
     @PostMapping("/register")

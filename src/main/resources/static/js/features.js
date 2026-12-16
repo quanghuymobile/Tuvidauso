@@ -61,6 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initToolbarFeatures();
     initCustomHourPicker();
     initCustomSelects();
+    initAdminRbacPanel();
     initStarPopupEvents();
     initHourFinderModal();
     initCompareModal();
@@ -740,4 +741,177 @@ function initCustomSelects() {
     window.addEventListener("tuviChartRendered", () => {
         instances.forEach(inst => inst.renderOptions());
     });
+}
+
+/* 10. Bảng Quản Trị RBAC / ABAC & Audit Log (chỉ hiện khi đăng nhập ADMIN) */
+function initAdminRbacPanel() {
+    const btnOpen = document.getElementById("btnOpenAdminPanel");
+    const modal = document.getElementById("adminPanelModal");
+    const btnClose = document.getElementById("btnCloseAdminPanel");
+    const btnRefresh = document.getElementById("btnRefreshAdminData");
+    if (!btnOpen || !modal) return;
+
+    const syncAdminButtonVisibility = async () => {
+        try {
+            const headers = (typeof getAuthHeaders === "function") ? getAuthHeaders() : {};
+            const res = await fetch("/api/auth/access", { headers });
+            if (!res.ok) return;
+            const access = await res.json();
+            const isAdmin = access.role === "ADMIN";
+            btnOpen.classList.toggle("hidden", !isAdmin);
+        } catch (e) {
+            btnOpen.classList.add("hidden");
+        }
+    };
+
+    const loadAdminData = async () => {
+        const usersBox = document.getElementById("adminUsersTableBox");
+        const logsBox = document.getElementById("adminAuditLogsBox");
+        const headers = (typeof getAuthHeaders === "function") ? getAuthHeaders() : {};
+        if (usersBox) usersBox.innerHTML = `<div class="p-4 text-center text-slate-400">Đang tải danh sách tài khoản...</div>`;
+        if (logsBox) logsBox.innerHTML = `<div class="p-3 text-center text-slate-400">Đang tải nhật ký bảo mật...</div>`;
+
+        try {
+            const [uRes, lRes] = await Promise.all([
+                fetch("/api/admin/users", { headers }),
+                fetch("/api/admin/audit-logs?limit=40", { headers })
+            ]);
+            const uData = await uRes.json();
+            const lData = await lRes.json();
+
+            if (!uRes.ok || !uData.success) {
+                if (usersBox) usersBox.innerHTML = `<div class="p-4 text-rose-300">${escapeHtml(uData.message || "Không có quyền truy cập.")}</div>`;
+                return;
+            }
+
+            if (usersBox) {
+                usersBox.innerHTML = `
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-slate-900/90 text-[11px] uppercase text-slate-400">
+                            <tr>
+                                <th class="px-3 py-2">ID</th>
+                                <th class="px-3 py-2">Tài khoản</th>
+                                <th class="px-3 py-2">Email</th>
+                                <th class="px-3 py-2">Vai trò (RBAC)</th>
+                                <th class="px-3 py-2">Trạng thái (ABAC)</th>
+                                <th class="px-3 py-2 text-right">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800">
+                            ${(uData.users || []).map(u => {
+                                const isLocked = String(u.status).toUpperCase() === "LOCKED";
+                                return `
+                                    <tr class="hover:bg-slate-900/40">
+                                        <td class="px-3 py-2 font-mono text-slate-400">#${u.id}</td>
+                                        <td class="px-3 py-2 font-bold text-slate-200">${escapeHtml(u.username)} <span class="font-normal text-slate-400">(${escapeHtml(u.fullName || "")})</span></td>
+                                        <td class="px-3 py-2 text-slate-400">${escapeHtml(u.email || "")}</td>
+                                        <td class="px-3 py-2">
+                                            <select data-admin-role-id="${u.id}" class="bg-obsidian border border-slate-700 rounded px-2 py-1 text-xs text-amber-300 font-bold">
+                                                <option value="USER" ${u.role === "USER" ? "selected" : ""}>USER</option>
+                                                <option value="VIP" ${u.role === "VIP" ? "selected" : ""}>VIP</option>
+                                                <option value="ADMIN" ${u.role === "ADMIN" ? "selected" : ""}>ADMIN</option>
+                                            </select>
+                                        </td>
+                                        <td class="px-3 py-2">
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isLocked ? "bg-rose-500/20 text-rose-300 border border-rose-400/50" : "bg-emerald-500/20 text-emerald-300 border border-emerald-400/50"}">
+                                                ${isLocked ? "LOCKED" : "ACTIVE"}
+                                            </span>
+                                        </td>
+                                        <td class="px-3 py-2 text-right">
+                                            <button type="button" data-admin-toggle-status="${u.id}" data-next-status="${isLocked ? "ACTIVE" : "LOCKED"}"
+                                                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${isLocked ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40" : "bg-rose-500/20 text-rose-300 border-rose-400/40"}">
+                                                ${isLocked ? "Mở khóa" : "Khóa"}
+                                            </button>
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join("")}
+                        </tbody>
+                    </table>
+                `;
+
+                usersBox.querySelectorAll("[data-admin-role-id]").forEach(sel => {
+                    sel.addEventListener("change", async () => {
+                        const uid = sel.getAttribute("data-admin-role-id");
+                        const res = await fetch(`/api/admin/users/${uid}/role`, {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json", ...headers },
+                            body: JSON.stringify({ role: sel.value })
+                        });
+                        if (!res.ok) {
+                            const err = await res.json().catch(() => ({}));
+                            alert(err.message || "Không thể đổi vai trò.");
+                        }
+                        loadAdminData();
+                    });
+                });
+
+                usersBox.querySelectorAll("[data-admin-toggle-status]").forEach(btn => {
+                    btn.addEventListener("click", async () => {
+                        const uid = btn.getAttribute("data-admin-toggle-status");
+                        const nextStatus = btn.getAttribute("data-next-status");
+                        const res = await fetch(`/api/admin/users/${uid}/status`, {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json", ...headers },
+                            body: JSON.stringify({ status: nextStatus })
+                        });
+                        if (!res.ok) {
+                            const err = await res.json().catch(() => ({}));
+                            alert(err.message || "Không thể đổi trạng thái.");
+                        }
+                        loadAdminData();
+                    });
+                });
+            }
+
+            if (logsBox && lData.success) {
+                const logs = lData.logs || [];
+                logsBox.innerHTML = logs.length === 0
+                    ? `<div class="p-3 text-slate-400 italic">Chưa có bản ghi Audit Log nào.</div>`
+                    : logs.map(l => {
+                        const isDeny = String(l.decision || l.DECISION) === "DENY";
+                        const actor = l.actor_username || l.ACTOR_USERNAME || "GUEST";
+                        const role = l.actor_role || l.ACTOR_ROLE || "GUEST";
+                        const action = l.action || l.ACTION || "";
+                        const target = l.target || l.TARGET || "";
+                        const reason = l.reason || l.REASON || "";
+                        const ip = l.ip_address || l.IP_ADDRESS || "";
+                        return `
+                            <div class="p-2.5 rounded-lg bg-slate-950/90 border ${isDeny ? "border-rose-500/40" : "border-slate-800"} flex items-center justify-between gap-2 flex-wrap">
+                                <div>
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${isDeny ? "bg-rose-500/20 text-rose-300" : "bg-emerald-500/20 text-emerald-300"}">${isDeny ? "DENY" : "ALLOW"}</span>
+                                    <strong class="text-slate-200 ml-1">${escapeHtml(action)}</strong>
+                                    <span class="text-slate-400">(${escapeHtml(target)})</span>
+                                    <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(actor)} [${escapeHtml(role)}] • IP: ${escapeHtml(ip)} — ${escapeHtml(reason)}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+            }
+        } catch (err) {
+            if (usersBox) usersBox.innerHTML = `<div class="p-4 text-rose-300">Lỗi tải dữ liệu quản trị: ${escapeHtml(err.message)}</div>`;
+        }
+    };
+
+    btnOpen.addEventListener("click", () => {
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+        loadAdminData();
+    });
+    btnClose?.addEventListener("click", () => {
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+    });
+    btnRefresh?.addEventListener("click", loadAdminData);
+    modal.addEventListener("click", (e) => {
+        if (e.target === modal) {
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+    });
+
+    // Đồng bộ nút Quản Trị khi đăng nhập / đăng xuất / tải trang
+    syncAdminButtonVisibility();
+    document.getElementById("loginForm")?.addEventListener("submit", () => setTimeout(syncAdminButtonVisibility, 600));
+    document.getElementById("btnLogout")?.addEventListener("click", () => btnOpen.classList.add("hidden"));
 }
